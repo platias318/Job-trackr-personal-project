@@ -3,13 +3,15 @@ import { Alert, Box, Skeleton, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
 import { useApplications } from "@/hooks/useApplications";
+import { useCVs } from "@/hooks/useCVs";
 import {
   APPLICATION_STATUSES,
   STATUS_META,
   STATUS_TRANSLATION_KEYS,
 } from "@/types/application.types";
-import { computeStats } from "@/utils/stats";
+import { computeCvStats, computeStats } from "@/utils/stats";
 
+import { CvPerformancePanel } from "./CvPerformancePanel";
 import { statsTabStyles } from "./StatsTab.styles";
 
 interface IKpiProps {
@@ -36,6 +38,7 @@ export const StatsTab = () => {
   const { t, i18n } = useTranslation();
 
   const { applications, loading, error } = useApplications();
+  const { cvs } = useCVs();
 
   if (loading) {
     return <Skeleton variant="rounded" height={320} />;
@@ -59,6 +62,7 @@ export const StatsTab = () => {
   }
 
   const stats = computeStats(applications);
+  const cvStats = computeCvStats(applications, cvs);
   const maxStatus = Math.max(...Object.values(stats.byStatus), 1);
   const maxWeek = Math.max(...stats.weekly.map((w) => w.count), 1);
 
@@ -149,6 +153,8 @@ export const StatsTab = () => {
             ))}
           </Box>
         </Box>
+
+        {cvs.length > 0 && <CvPerformancePanel rows={cvStats} cvs={cvs} />}
       </Box>
 
       <Typography

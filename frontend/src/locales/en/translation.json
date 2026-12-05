@@ -50,7 +50,14 @@
       "byStatus": "Applications by status",
       "perWeek": "Applications per week",
       "lastWeeks": "Last {{count}} weeks",
-      "note": "Based on each application's current status."
+      "note": "Based on each application's current status.",
+      "cvPerformance": "CV performance",
+      "cvPerformanceHint": "Which CV version gets more replies",
+      "cvEmptyHint": "Link a CV to your applications to compare versions.",
+      "cvNoneBucket": "No CV linked",
+      "cvSent_one": "{{count}} sent",
+      "cvSent_other": "{{count}} sent",
+      "cvRates": "{{interview}}% interview · {{response}}% replied"
     },
     "ApplicationsTab": {
       "myApplications": "My Applications",

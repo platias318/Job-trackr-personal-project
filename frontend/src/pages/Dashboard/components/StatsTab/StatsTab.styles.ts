@@ -14,6 +14,7 @@ interface IStatsTabStyles {
   weekChart: SxProps<Theme>;
   weekColumn: SxProps<Theme>;
   weekBar: SxProps<Theme>;
+  cvRow: SxProps<Theme>;
   emptyBox: SxProps<Theme>;
 }
 
@@ -113,6 +114,12 @@ export const statsTabStyles: IStatsTabStyles = {
       to: { transform: "scaleY(1)" },
     },
     "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+  },
+  cvRow: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 0.75,
+    mb: 2,
   },
   emptyBox: {
     textAlign: "center",
