@@ -21,6 +21,7 @@ import {
   createApplication,
   deleteApplication,
   getApplicationsByUser,
+  InvalidCVError,
   updateApplication,
 } from "./application.service.js";
 
@@ -110,6 +111,7 @@ describe("createApplication", () => {
       "https://linkedin.com/x",
       "hello",
       "2026-11-08",
+      null, // cv_id
     ]);
   });
 
@@ -121,6 +123,7 @@ describe("createApplication", () => {
     await createApplication(7, newApplication);
 
     expect(mocks.clientQuery.mock.calls[1][1].slice(5)).toEqual([
+      null,
       null,
       null,
       null,
@@ -150,6 +153,45 @@ describe("createApplication", () => {
     expect(mocks.clientQuery).toHaveBeenCalledTimes(1); // only the COUNT
   });
 
+  it("stores the linked CV as the last column when it belongs to the user", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce(countRows(0))
+      .mockResolvedValueOnce({ rows: [{ id: 3 }] }) // CV ownership check
+      .mockResolvedValueOnce({ rows: [{ id: 1, cv_id: 3 }] });
+
+    await createApplication(7, { ...newApplication, cv_id: 3 });
+
+    const [ownershipSql, ownershipParams] = mocks.clientQuery.mock.calls[1];
+    expect(ownershipSql).toContain("FROM cvs");
+    expect(ownershipSql).toContain("FOR SHARE");
+    expect(ownershipParams).toEqual([3, 7]); // CV id AND user id
+
+    const [insertSql, insertParams] = mocks.clientQuery.mock.calls[2];
+    expect(insertSql).toContain("INSERT INTO applications");
+    expect(insertParams.at(-1)).toBe(3);
+  });
+
+  it("skips the CV ownership query when no CV is linked", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce(countRows(0))
+      .mockResolvedValueOnce({ rows: [{ id: 1 }] });
+
+    await createApplication(7, newApplication);
+
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(2); // COUNT + INSERT
+  });
+
+  it("rejects a CV that is not the user's with InvalidCVError and never inserts", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce(countRows(0))
+      .mockResolvedValueOnce({ rows: [] }); // missing or someone else's
+
+    await expect(
+      createApplication(7, { ...newApplication, cv_id: 55 }),
+    ).rejects.toBeInstanceOf(InvalidCVError);
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(2); // COUNT + ownership
+  });
+
   it("propagates database errors so the transaction rolls back", async () => {
     mocks.clientQuery.mockRejectedValueOnce(new Error("db down"));
 
@@ -161,44 +203,57 @@ describe("createApplication", () => {
 
 describe("updateApplication", () => {
   // Parameter positions in the UPDATE statement
-  const FLAG = { job_link: 4, linkedin_link: 6, notes: 8, follow_up_date: 10 };
-  const VALUE = { job_link: 5, linkedin_link: 7, notes: 9, follow_up_date: 11 };
+  const FLAG = {
+    job_link: 4,
+    linkedin_link: 6,
+    notes: 8,
+    follow_up_date: 10,
+    cv_id: 12,
+  };
+  const VALUE = {
+    job_link: 5,
+    linkedin_link: 7,
+    notes: 9,
+    follow_up_date: 11,
+    cv_id: 13,
+  };
 
   it("scopes the update to the application AND the user", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, { status: "Interview" });
 
-    const params = mocks.poolQuery.mock.calls[0][1];
-    expect(params[12]).toBe(3);
-    expect(params[13]).toBe(7);
-    expect(mocks.poolQuery.mock.calls[0][0]).toContain(
-      "WHERE id = $13 AND user_id = $14",
+    const params = mocks.clientQuery.mock.calls[0][1];
+    expect(params[14]).toBe(3);
+    expect(params[15]).toBe(7);
+    expect(mocks.clientQuery.mock.calls[0][0]).toContain(
+      "WHERE id = $15 AND user_id = $16",
     );
   });
 
   it("leaves nullable columns untouched when they are omitted", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, { status: "Interview" });
 
-    const params = mocks.poolQuery.mock.calls[0][1];
+    const params = mocks.clientQuery.mock.calls[0][1];
     for (const field of Object.keys(FLAG) as (keyof typeof FLAG)[]) {
       expect(params[FLAG[field]]).toBe(false);
     }
   });
 
   it("clears a nullable column only when null is sent explicitly", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, {
       job_link: null,
       linkedin_link: null,
       notes: null,
       follow_up_date: null,
+      cv_id: null,
     });
 
-    const params = mocks.poolQuery.mock.calls[0][1];
+    const params = mocks.clientQuery.mock.calls[0][1];
     for (const field of Object.keys(FLAG) as (keyof typeof FLAG)[]) {
       expect(params[FLAG[field]]).toBe(true);
       expect(params[VALUE[field]]).toBeNull();
@@ -206,14 +261,14 @@ describe("updateApplication", () => {
   });
 
   it("sets nullable columns to the provided value", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, {
       job_link: "https://example.com",
       follow_up_date: "2026-12-01",
     });
 
-    const params = mocks.poolQuery.mock.calls[0][1];
+    const params = mocks.clientQuery.mock.calls[0][1];
     expect(params[FLAG.job_link]).toBe(true);
     expect(params[VALUE.job_link]).toBe("https://example.com");
     expect(params[FLAG.follow_up_date]).toBe(true);
@@ -222,7 +277,7 @@ describe("updateApplication", () => {
   });
 
   it("passes required columns through for COALESCE", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, {
       company_name: "New Co",
@@ -231,7 +286,7 @@ describe("updateApplication", () => {
       date_applied: "2026-10-10",
     });
 
-    expect(mocks.poolQuery.mock.calls[0][1].slice(0, 4)).toEqual([
+    expect(mocks.clientQuery.mock.calls[0][1].slice(0, 4)).toEqual([
       "New Co",
       "New Title",
       "Offer",
@@ -241,7 +296,7 @@ describe("updateApplication", () => {
 
   it("returns the updated row", async () => {
     const row = { id: 3, status: "Offer" };
-    mocks.poolQuery.mockResolvedValue({ rows: [row] });
+    mocks.clientQuery.mockResolvedValue({ rows: [row] });
 
     await expect(updateApplication(3, 7, { status: "Offer" })).resolves.toBe(
       row,
@@ -249,9 +304,54 @@ describe("updateApplication", () => {
   });
 
   it("returns null when nothing matched (missing or someone else's)", async () => {
-    mocks.poolQuery.mockResolvedValue({ rows: [] });
+    mocks.clientQuery.mockResolvedValue({ rows: [] });
 
     await expect(updateApplication(3, 7, {})).resolves.toBeNull();
+  });
+
+  it("links a CV only after confirming it belongs to the user", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ id: 3 }] }) // ownership check
+      .mockResolvedValueOnce({ rows: [{ id: 10, cv_id: 3 }] });
+
+    await updateApplication(10, 7, { cv_id: 3 });
+
+    const [ownershipSql, ownershipParams] = mocks.clientQuery.mock.calls[0];
+    expect(ownershipSql).toContain("FROM cvs");
+    expect(ownershipParams).toEqual([3, 7]);
+
+    const params = mocks.clientQuery.mock.calls[1][1];
+    expect(params[FLAG.cv_id]).toBe(true);
+    expect(params[VALUE.cv_id]).toBe(3);
+  });
+
+  it("unlinks the CV on an explicit null without an ownership query", async () => {
+    mocks.clientQuery.mockResolvedValueOnce({ rows: [{ id: 10 }] });
+
+    await updateApplication(10, 7, { cv_id: null });
+
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(1);
+    const params = mocks.clientQuery.mock.calls[0][1];
+    expect(params[FLAG.cv_id]).toBe(true);
+    expect(params[VALUE.cv_id]).toBeNull();
+  });
+
+  it("throws InvalidCVError for a CV that is not the user's and updates nothing", async () => {
+    mocks.clientQuery.mockResolvedValueOnce({ rows: [] });
+
+    await expect(updateApplication(10, 7, { cv_id: 55 })).rejects.toBeInstanceOf(
+      InvalidCVError,
+    );
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(1); // only the ownership check
+  });
+
+  it("runs inside a transaction", async () => {
+    mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
+
+    await updateApplication(3, 7, { notes: "x" });
+
+    expect(mocks.withTransaction).toHaveBeenCalledTimes(1);
+    expect(mocks.poolQuery).not.toHaveBeenCalled();
   });
 });
 

@@ -8,3 +8,11 @@ export const parseId = (idParam: string): number | null => {
   const id = Number(idParam);
   return Number.isSafeInteger(id) && id <= MAX_INT4 ? id : null;
 };
+
+// Same rule as parseId, for a value that arrives already parsed (a JSON body
+// field such as cv_id) rather than as a route-param string.
+export const isValidId = (value: unknown): value is number =>
+  typeof value === "number" &&
+  Number.isSafeInteger(value) &&
+  value >= 1 &&
+  value <= MAX_INT4;
