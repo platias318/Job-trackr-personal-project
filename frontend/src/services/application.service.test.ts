@@ -44,6 +44,29 @@ describe("getAll", () => {
   });
 });
 
+describe("cv_id", () => {
+  it("is sent as part of the create payload", async () => {
+    api.post.mockResolvedValue({ data: { application: makeApplication() } });
+
+    await applicationService.create({ ...payload, cv_id: 4 });
+
+    expect(api.post).toHaveBeenCalledWith("/api/applications", {
+      ...payload,
+      cv_id: 4,
+    });
+  });
+
+  it("can be cleared with an explicit null on update", async () => {
+    api.put.mockResolvedValue({ data: { application: makeApplication() } });
+
+    await applicationService.update(7, { cv_id: null });
+
+    expect(api.put).toHaveBeenCalledWith("/api/applications/7", {
+      cv_id: null,
+    });
+  });
+});
+
 describe("create", () => {
   it("posts the payload and returns the created application", async () => {
     const application = makeApplication();

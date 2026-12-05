@@ -113,8 +113,12 @@
         "linkedInLink": "LinkedIn Link",
         "notes": "notes",
         "notesAboutApplication": "Any notes about this application...",
-        "saveChanges": "Save Changes"
-      }
+        "saveChanges": "Save Changes",
+        "cv": "CV used",
+        "cvNone": "No CV",
+        "cvHelperNone": "Add a CV in the My CVs tab to link it here."
+      },
+      "cv": "CV"
     },
     "CVTab": {
       "myCVs": "My CVs",

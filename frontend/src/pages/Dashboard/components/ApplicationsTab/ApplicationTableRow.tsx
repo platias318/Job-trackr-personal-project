@@ -21,11 +21,17 @@ import { FollowUpBadge } from "./FollowUpBadge";
 
 interface IProps {
   app: Application;
+  cvName?: string;
   onEdit: (app: Application) => void;
   onDelete: (app: Application) => void;
 }
 
-export const ApplicationTableRow = ({ app, onEdit, onDelete }: IProps) => {
+export const ApplicationTableRow = ({
+  app,
+  cvName,
+  onEdit,
+  onDelete,
+}: IProps) => {
   const { t } = useTranslation();
 
   const meta = STATUS_META[app.status];
@@ -53,6 +59,23 @@ export const ApplicationTableRow = ({ app, onEdit, onDelete }: IProps) => {
             border: `1px solid ${meta.color}44`,
           }}
         />
+      </TableCell>
+
+      <TableCell align="center">
+        {cvName ? (
+          <Typography
+            variant="body2"
+            noWrap
+            title={cvName}
+            sx={applicationTableRowStyles.cvName}
+          >
+            {cvName}
+          </Typography>
+        ) : (
+          <Typography variant="caption" color="text.disabled">
+            —
+          </Typography>
+        )}
       </TableCell>
 
       <TableCell align="center">

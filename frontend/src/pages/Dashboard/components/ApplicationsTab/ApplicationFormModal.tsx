@@ -12,7 +12,7 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -21,6 +21,8 @@ import {
   type ApplicationStatus,
   type CreateApplicationPayload,
 } from "@/types/application.types";
+import type { CV } from "@/types/cv.types";
+import { cvDisplayName } from "@/utils/cv";
 import {
   addDaysString,
   dateOnly,
@@ -33,6 +35,7 @@ interface IProps {
   onClose: () => void;
   onSubmit: (payload: CreateApplicationPayload) => Promise<void>;
   editingApplication?: Application | null;
+  cvs: CV[];
 }
 
 const today = new Date().toISOString().split("T")[0];
@@ -46,6 +49,7 @@ const emptyForm: CreateApplicationPayload = {
   linkedin_link: "",
   notes: "",
   follow_up_date: "",
+  cv_id: null,
 };
 
 export const ApplicationFormModal = ({
@@ -53,6 +57,7 @@ export const ApplicationFormModal = ({
   onClose,
   onSubmit,
   editingApplication,
+  cvs,
 }: IProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -61,6 +66,12 @@ export const ApplicationFormModal = ({
   const [form, setForm] = useState<CreateApplicationPayload>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // New applications start with the user's default CV selected.
+  const defaultCvId = useMemo(
+    () => cvs.find((cv) => cv.is_default)?.id ?? null,
+    [cvs],
+  );
 
   useEffect(() => {
     if (editingApplication) {
@@ -73,12 +84,13 @@ export const ApplicationFormModal = ({
         linkedin_link: editingApplication.linkedin_link ?? "",
         notes: editingApplication.notes ?? "",
         follow_up_date: dateOnly(editingApplication.follow_up_date),
+        cv_id: editingApplication.cv_id,
       });
     } else {
-      setForm(emptyForm);
+      setForm({ ...emptyForm, cv_id: defaultCvId });
     }
     setError(null);
-  }, [editingApplication, open]);
+  }, [editingApplication, open, defaultCvId]);
 
   const set =
     (field: keyof CreateApplicationPayload) =>
@@ -99,6 +111,7 @@ export const ApplicationFormModal = ({
         linkedin_link: form.linkedin_link || null,
         notes: form.notes || null,
         follow_up_date: form.follow_up_date || null,
+        cv_id: form.cv_id ?? null,
       });
       onClose();
     } catch (err: unknown) {
@@ -193,6 +206,35 @@ export const ApplicationFormModal = ({
                 : undefined
             }
           />
+          <TextField
+            select
+            label={t("Dashboard.ApplicationsTab.AddDeleteApplicationDialog.cv")}
+            value={form.cv_id ?? ""}
+            onChange={(e) =>
+              setForm((p) => ({
+                ...p,
+                cv_id: e.target.value === "" ? null : Number(e.target.value),
+              }))
+            }
+            disabled={cvs.length === 0}
+            helperText={
+              cvs.length === 0
+                ? t(
+                    "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.cvHelperNone",
+                  )
+                : undefined
+            }
+            fullWidth
+          >
+            <MenuItem value="">
+              {t("Dashboard.ApplicationsTab.AddDeleteApplicationDialog.cvNone")}
+            </MenuItem>
+            {cvs.map((cv) => (
+              <MenuItem key={cv.id} value={cv.id}>
+                {cvDisplayName(cv)}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField
             label={t(
               "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.jobPostLink",
