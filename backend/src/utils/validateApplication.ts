@@ -3,6 +3,7 @@ import {
   CreateApplicationPayload,
   UpdateApplicationPayload,
 } from "../types/application.types.js";
+import { isValidId } from "./parseId.js";
 
 const isValidDateOnly = (value: string): boolean => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -12,6 +13,11 @@ const isValidDateOnly = (value: string): boolean => {
 
 const hasInvalidFollowUp = (value: string | null | undefined): boolean =>
   !!value && !isValidDateOnly(value);
+
+// cv_id may be omitted or null (no CV linked); otherwise it must be a valid id.
+// Whether that CV exists and belongs to the user is checked in the service.
+const hasInvalidCvId = (value: number | null | undefined): boolean =>
+  value !== undefined && value !== null && !isValidId(value);
 
 export const validateCreateApplication = (
   data: CreateApplicationPayload,
@@ -37,6 +43,10 @@ export const validateCreateApplication = (
     return "Invalid follow-up date";
   }
 
+  if (hasInvalidCvId(data.cv_id)) {
+    return "Invalid CV";
+  }
+
   return null;
 };
 
@@ -53,6 +63,10 @@ export const validateUpdateApplication = (
 
   if (hasInvalidFollowUp(data.follow_up_date)) {
     return "Invalid follow-up date";
+  }
+
+  if (hasInvalidCvId(data.cv_id)) {
+    return "Invalid CV";
   }
 
   return null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseId } from "./parseId.js";
+import { isValidId, parseId } from "./parseId.js";
 
 describe("parseId", () => {
   it.each([
@@ -26,5 +26,26 @@ describe("parseId", () => {
     ["a huge number", "99999999999999999999999"],
   ])("rejects %s", (_label, input) => {
     expect(parseId(input)).toBeNull();
+  });
+});
+
+describe("isValidId", () => {
+  it.each([[1], [42], [2147483647]])("accepts %j", (value) => {
+    expect(isValidId(value)).toBe(true);
+  });
+
+  it.each([
+    ["zero", 0],
+    ["a negative number", -1],
+    ["a decimal", 1.5],
+    ["a value above the database INTEGER range", 2147483648],
+    ["NaN", NaN],
+    ["Infinity", Infinity],
+    ["a numeric string", "3"],
+    ["null", null],
+    ["undefined", undefined],
+    ["an object", {}],
+  ])("rejects %s", (_label, value) => {
+    expect(isValidId(value)).toBe(false);
   });
 });

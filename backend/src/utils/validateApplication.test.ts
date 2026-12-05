@@ -114,6 +114,27 @@ describe("validateCreateApplication", () => {
     });
   });
 
+  describe("cv_id", () => {
+    it.each([[undefined], [null], [1], [42]])("accepts %j", (cv_id) => {
+      expect(validateCreateApplication(validPayload({ cv_id }))).toBeNull();
+    });
+
+    it.each([
+      ["zero", 0],
+      ["a negative id", -3],
+      ["a decimal", 1.5],
+      ["a string", "7"],
+      ["NaN", NaN],
+      ["an id above the database INTEGER range", 2147483648],
+    ])("rejects %s", (_label, cv_id) => {
+      expect(
+        validateCreateApplication(
+          validPayload({ cv_id: cv_id as unknown as number }),
+        ),
+      ).toBe("Invalid CV");
+    });
+  });
+
   it("reports missing fields before any other problem", () => {
     const payload = validPayload({
       company_name: "",
@@ -157,5 +178,16 @@ describe("validateUpdateApplication", () => {
 
   it("allows clearing the follow-up date with null", () => {
     expect(validateUpdateApplication({ follow_up_date: null })).toBeNull();
+  });
+
+  it("accepts a CV id and allows unlinking the CV with null", () => {
+    expect(validateUpdateApplication({ cv_id: 5 })).toBeNull();
+    expect(validateUpdateApplication({ cv_id: null })).toBeNull();
+  });
+
+  it.each([[0], [-1], [2.5], ["x"]])("rejects the CV id %j", (cv_id) => {
+    expect(
+      validateUpdateApplication({ cv_id: cv_id as unknown as number }),
+    ).toBe("Invalid CV");
   });
 });

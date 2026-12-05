@@ -18,7 +18,7 @@ vi.mock("../config/db.js", () => ({
   USER_LOCK: { applications: 1, cvs: 2 },
 }));
 
-// Keep the real ApplicationLimitError class; replace only the data functions.
+// Keep the real error classes; replace only the data functions.
 vi.mock("../services/application.service.js", async (importOriginal) => ({
   ...(await importOriginal<
     typeof import("../services/application.service.js")
@@ -29,7 +29,10 @@ vi.mock("../services/application.service.js", async (importOriginal) => ({
   deleteApplication: mocks.deleteApplication,
 }));
 
-import { ApplicationLimitError } from "../services/application.service.js";
+import {
+  ApplicationLimitError,
+  InvalidCVError,
+} from "../services/application.service.js";
 import router from "./application.routes.js";
 
 const app = createTestApp("/api/applications", router);
@@ -169,6 +172,44 @@ describe("POST /api/applications", () => {
     expect(res.body.error).toMatch(/maximum of 20 applications/);
   });
 
+  it("passes the chosen CV through and defaults to no CV", async () => {
+    mocks.createApplication.mockResolvedValue({ id: 1 });
+
+    await request(app)
+      .post("/api/applications")
+      .set(authed())
+      .send({ ...validBody, cv_id: 4 });
+    await request(app).post("/api/applications").set(authed()).send(validBody);
+
+    expect(mocks.createApplication.mock.calls[0][1]).toMatchObject({ cv_id: 4 });
+    expect(mocks.createApplication.mock.calls[1][1]).toMatchObject({
+      cv_id: null,
+    });
+  });
+
+  it("rejects a malformed cv_id with 400 before reaching the service", async () => {
+    const res = await request(app)
+      .post("/api/applications")
+      .set(authed())
+      .send({ ...validBody, cv_id: "abc" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Invalid CV" });
+    expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it("returns 400 when the CV is not the user's", async () => {
+    mocks.createApplication.mockRejectedValue(new InvalidCVError());
+
+    const res = await request(app)
+      .post("/api/applications")
+      .set(authed())
+      .send({ ...validBody, cv_id: 9 });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "CV not found" });
+  });
+
   it("returns a clean 500 when the database fails", async () => {
     mocks.createApplication.mockRejectedValue(new Error("db down"));
 
@@ -231,6 +272,32 @@ describe("PUT /api/applications/:id", () => {
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: "Application not found" });
+  });
+
+  it("accepts cv_id: null to unlink the CV", async () => {
+    mocks.updateApplication.mockResolvedValue({ id: 3, cv_id: null });
+
+    const res = await request(app)
+      .put("/api/applications/3")
+      .set(authed())
+      .send({ cv_id: null });
+
+    expect(res.status).toBe(200);
+    expect(mocks.updateApplication).toHaveBeenCalledWith(3, TEST_USER.id, {
+      cv_id: null,
+    });
+  });
+
+  it("returns 400 (not 500) when the CV is not the user's", async () => {
+    mocks.updateApplication.mockRejectedValue(new InvalidCVError());
+
+    const res = await request(app)
+      .put("/api/applications/3")
+      .set(authed())
+      .send({ cv_id: 9 });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "CV not found" });
   });
 
   it("returns 500 when the service fails", async () => {

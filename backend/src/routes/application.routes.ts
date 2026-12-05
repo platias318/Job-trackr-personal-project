@@ -6,6 +6,7 @@ import {
   createApplication,
   deleteApplication,
   getApplicationsByUser,
+  InvalidCVError,
   updateApplication,
 } from "../services/application.service.js";
 import {
@@ -51,10 +52,11 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
       linkedin_link: data.linkedin_link || null,
       notes: data.notes || null,
       follow_up_date: data.follow_up_date || null,
+      cv_id: data.cv_id ?? null,
     });
     res.status(201).json({ application });
   } catch (err) {
-    if (err instanceof ApplicationLimitError) {
+    if (err instanceof ApplicationLimitError || err instanceof InvalidCVError) {
       res.status(400).json({ error: err.message });
       return;
     }
@@ -84,7 +86,11 @@ router.put("/:id", async (req: Request, res: Response): Promise<void> => {
       return;
     }
     res.json({ application });
-  } catch {
+  } catch (err) {
+    if (err instanceof InvalidCVError) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
     res.status(500).json({ error: "Failed to update application" });
   }
 });

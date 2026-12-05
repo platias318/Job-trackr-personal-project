@@ -1,3 +1,5 @@
+import { PoolClient } from "pg";
+
 import {
   lockUserResource,
   pool,
@@ -17,6 +19,30 @@ export class ApplicationLimitError extends Error {
     this.name = "ApplicationLimitError";
   }
 }
+
+export class InvalidCVError extends Error {
+  constructor() {
+    super("CV not found");
+    this.name = "InvalidCVError";
+  }
+}
+
+// A cv_id from the client is only accepted if that CV belongs to the user.
+// FOR SHARE keeps the CV row from being deleted by a parallel request until
+// this transaction ends, so the foreign key cannot fail halfway through.
+const assertCvOwnedByUser = async (
+  client: PoolClient,
+  cvId: number | null | undefined,
+  userId: number,
+): Promise<void> => {
+  if (cvId === null || cvId === undefined) return;
+
+  const { rows } = await client.query(
+    "SELECT id FROM cvs WHERE id = $1 AND user_id = $2 FOR SHARE",
+    [cvId, userId],
+  );
+  if (!rows[0]) throw new InvalidCVError();
+};
 
 export const getApplicationsByUser = async (
   userId: number,
@@ -45,9 +71,11 @@ export const createApplication = (
       throw new ApplicationLimitError();
     }
 
+    await assertCvOwnedByUser(client, data.cv_id, userId);
+
     const { rows } = await client.query(
-      `INSERT INTO applications (user_id, company_name, job_title, status, date_applied, job_link, linkedin_link, notes, follow_up_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO applications (user_id, company_name, job_title, status, date_applied, job_link, linkedin_link, notes, follow_up_date, cv_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING *`,
       [
         userId,
@@ -59,48 +87,55 @@ export const createApplication = (
         data.linkedin_link ?? null,
         data.notes ?? null,
         data.follow_up_date ?? null,
+        data.cv_id ?? null,
       ],
     );
     return rows[0];
   });
 
-export const updateApplication = async (
+export const updateApplication = (
   id: number,
   userId: number,
   data: UpdateApplicationPayload,
-): Promise<Application | null> => {
-  const { rows } = await pool.query(
-    `UPDATE applications
-     SET company_name   = COALESCE($1, company_name),
-         job_title      = COALESCE($2, job_title),
-         status         = COALESCE($3, status),
-         date_applied   = COALESCE($4, date_applied),
-         job_link       = CASE WHEN $5::boolean  THEN $6::text  ELSE job_link END,
-         linkedin_link  = CASE WHEN $7::boolean  THEN $8::text  ELSE linkedin_link END,
-         notes          = CASE WHEN $9::boolean  THEN $10::text ELSE notes END,
-         follow_up_date = CASE WHEN $11::boolean THEN $12::date ELSE follow_up_date END,
-         updated_at     = NOW()
-     WHERE id = $13 AND user_id = $14
-     RETURNING *`,
-    [
-      data.company_name,
-      data.job_title,
-      data.status,
-      data.date_applied,
-      data.job_link !== undefined,
-      data.job_link ?? null,
-      data.linkedin_link !== undefined,
-      data.linkedin_link ?? null,
-      data.notes !== undefined,
-      data.notes ?? null,
-      data.follow_up_date !== undefined,
-      data.follow_up_date ?? null,
-      id,
-      userId,
-    ],
-  );
-  return rows[0] ?? null;
-};
+): Promise<Application | null> =>
+  withTransaction(async (client) => {
+    await assertCvOwnedByUser(client, data.cv_id, userId);
+
+    const { rows } = await client.query(
+      `UPDATE applications
+       SET company_name   = COALESCE($1, company_name),
+           job_title      = COALESCE($2, job_title),
+           status         = COALESCE($3, status),
+           date_applied   = COALESCE($4, date_applied),
+           job_link       = CASE WHEN $5::boolean  THEN $6::text  ELSE job_link END,
+           linkedin_link  = CASE WHEN $7::boolean  THEN $8::text  ELSE linkedin_link END,
+           notes          = CASE WHEN $9::boolean  THEN $10::text ELSE notes END,
+           follow_up_date = CASE WHEN $11::boolean THEN $12::date ELSE follow_up_date END,
+           cv_id          = CASE WHEN $13::boolean THEN $14::int  ELSE cv_id END,
+           updated_at     = NOW()
+       WHERE id = $15 AND user_id = $16
+       RETURNING *`,
+      [
+        data.company_name,
+        data.job_title,
+        data.status,
+        data.date_applied,
+        data.job_link !== undefined,
+        data.job_link ?? null,
+        data.linkedin_link !== undefined,
+        data.linkedin_link ?? null,
+        data.notes !== undefined,
+        data.notes ?? null,
+        data.follow_up_date !== undefined,
+        data.follow_up_date ?? null,
+        data.cv_id !== undefined,
+        data.cv_id ?? null,
+        id,
+        userId,
+      ],
+    );
+    return rows[0] ?? null;
+  });
 
 export const deleteApplication = async (
   id: number,
