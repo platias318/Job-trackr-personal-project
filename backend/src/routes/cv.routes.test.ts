@@ -141,7 +141,9 @@ describe("POST /api/cvs — success", () => {
     expect(path).toMatch(
       /^cvs\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[A-Za-z0-9._-]+\.pdf$/,
     );
-    expect(path).not.toContain(String(TEST_USER.id) + "/");
+    // The user id must not be a path segment. (Checking for "7/" as a plain
+    // substring would fail whenever the random UUID happens to end in 7.)
+    expect(path.split("/")).not.toContain(String(TEST_USER.id));
     expect(Buffer.compare(body, content)).toBe(0);
     expect(options).toMatchObject({
       access: "public",
