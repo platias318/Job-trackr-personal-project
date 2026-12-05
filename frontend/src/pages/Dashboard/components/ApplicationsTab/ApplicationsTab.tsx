@@ -8,11 +8,12 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
 import { useApplications } from "@/hooks/useApplications";
+import { useCVs } from "@/hooks/useCVs";
 import {
   type Application,
   type ApplicationStatus,
@@ -23,6 +24,7 @@ import {
   filterAndSortApplications,
   type SortOption,
 } from "@/utils/applicationList";
+import { buildCvNameMap } from "@/utils/cv";
 
 import { ApplicationFilterBar } from "./ApplicationFilterBar";
 import { ApplicationFormModal } from "./ApplicationFormModal";
@@ -54,6 +56,9 @@ export const ApplicationsTab = () => {
     atLimit,
     limit,
   } = useApplications();
+
+  const { cvs } = useCVs();
+  const cvNameById = useMemo(() => buildCvNameMap(cvs), [cvs]);
 
   const handleEdit = (app: Application) => {
     setEditingApp(app);
@@ -170,6 +175,7 @@ export const ApplicationsTab = () => {
       {!loading && applications.length > 0 && (
         <ApplicationsTable
           applications={visibleApplications}
+          cvNameById={cvNameById}
           onEdit={handleEdit}
           onDelete={setDeletingApp}
         />
@@ -194,6 +200,7 @@ export const ApplicationsTab = () => {
         onClose={() => setModalOpen(false)}
         onSubmit={handleSubmit}
         editingApplication={editingApp}
+        cvs={cvs}
       />
 
       <DeleteApplicationDialog

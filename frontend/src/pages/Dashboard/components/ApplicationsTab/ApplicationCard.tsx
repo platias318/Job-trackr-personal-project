@@ -12,11 +12,17 @@ import { FollowUpBadge } from "./FollowUpBadge";
 
 interface IProps {
   app: Application;
+  cvName?: string;
   onEdit: (app: Application) => void;
   onDelete: (app: Application) => void;
 }
 
-export const ApplicationCard = ({ app, onEdit, onDelete }: IProps) => {
+export const ApplicationCard = ({
+  app,
+  cvName,
+  onEdit,
+  onDelete,
+}: IProps) => {
   const { t } = useTranslation();
 
   const meta = STATUS_META[app.status];
@@ -50,6 +56,11 @@ export const ApplicationCard = ({ app, onEdit, onDelete }: IProps) => {
           {new Date(app.date_applied).toLocaleDateString()}
         </Typography>
         {app.follow_up_date && <FollowUpBadge app={app} />}
+        {cvName && (
+          <Typography variant="caption" color="text.secondary">
+            {t("Dashboard.ApplicationsTab.cv")}: {cvName}
+          </Typography>
+        )}
       </Box>
 
       {app.notes && (

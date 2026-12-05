@@ -55,6 +55,7 @@ export interface Application {
   linkedin_link: string | null;
   notes: string | null;
   follow_up_date: string | null;
+  cv_id: number | null;
   created_at: string;
   updated_at: string;
 }
@@ -68,6 +69,7 @@ export interface CreateApplicationPayload {
   linkedin_link?: string | null;
   notes?: string | null;
   follow_up_date?: string | null;
+  cv_id?: number | null;
 }
 
 export interface UpdateApplicationPayload {
@@ -79,4 +81,5 @@ export interface UpdateApplicationPayload {
   linkedin_link?: string | null;
   notes?: string | null;
   follow_up_date?: string | null;
+  cv_id?: number | null;
 }

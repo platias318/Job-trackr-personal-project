@@ -20,12 +20,14 @@ import { ApplicationTableRow } from "./ApplicationTableRow";
 
 interface IProps {
   applications: Application[];
+  cvNameById: Map<number, string>;
   onEdit: (app: Application) => void;
   onDelete: (app: Application) => void;
 }
 
 export const ApplicationsTable = ({
   applications,
+  cvNameById,
   onEdit,
   onDelete,
 }: IProps) => {
@@ -40,6 +42,7 @@ export const ApplicationsTable = ({
           <ApplicationCard
             key={app.id}
             app={app}
+            cvName={app.cv_id ? cvNameById.get(app.cv_id) : undefined}
             onEdit={onEdit}
             onDelete={onDelete}
           />
@@ -67,6 +70,9 @@ export const ApplicationsTable = ({
               <strong>{t("Dashboard.ApplicationsTab.status")}</strong>
             </TableCell>
             <TableCell align="center">
+              <strong>{t("Dashboard.ApplicationsTab.cv")}</strong>
+            </TableCell>
+            <TableCell align="center">
               <strong>{t("Dashboard.ApplicationsTab.dateApplied")}</strong>
             </TableCell>
             <TableCell align="center">
@@ -88,6 +94,7 @@ export const ApplicationsTable = ({
             <ApplicationTableRow
               key={app.id}
               app={app}
+              cvName={app.cv_id ? cvNameById.get(app.cv_id) : undefined}
               onEdit={onEdit}
               onDelete={onDelete}
             />
