@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeApplication } from "@/test/factories";
+import { makeApplication, makeCV } from "@/test/factories";
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
 } from "@/types/application.types";
 
-import { computeStats, WEEKS_SHOWN } from "./stats";
+import { computeCvStats, computeStats, WEEKS_SHOWN } from "./stats";
 
 // Wednesday 18 Nov 2026 -> the current week starts on Monday 16 Nov.
 const TODAY = "2026-11-18";
@@ -237,5 +237,106 @@ describe("weekly buckets", () => {
     );
 
     expect(stats.weekly.at(-1)?.count).toBe(3);
+  });
+});
+
+describe("computeCvStats", () => {
+  const cvA = makeCV({ id: 1, name: "A" });
+  const cvB = makeCV({ id: 2, name: "B" });
+
+  const withCv = (cv_id: number | null, status: ApplicationStatus) =>
+    makeApplication({ cv_id, status });
+
+  it("returns one zeroed row per CV (and no unlinked row) when nothing is sent", () => {
+    expect(computeCvStats([], [cvA, cvB])).toEqual([
+      {
+        cvId: 1,
+        sent: 0,
+        responded: 0,
+        reachedInterview: 0,
+        responseRate: 0,
+        interviewRate: 0,
+      },
+      {
+        cvId: 2,
+        sent: 0,
+        responded: 0,
+        reachedInterview: 0,
+        responseRate: 0,
+        interviewRate: 0,
+      },
+    ]);
+  });
+
+  it("splits applications by CV and computes rates per CV", () => {
+    const rows = computeCvStats(
+      [
+        withCv(1, "Interview"),
+        withCv(1, "Rejected"),
+        withCv(1, "Applied"),
+        withCv(1, "Ghosted"),
+        withCv(2, "Offer"),
+        withCv(2, "Applied"),
+      ],
+      [cvA, cvB],
+    );
+
+    expect(rows[0]).toMatchObject({
+      cvId: 1,
+      sent: 4,
+      responded: 2, // Interview + Rejected
+      reachedInterview: 1, // Interview only
+      responseRate: 50,
+      interviewRate: 25,
+    });
+    expect(rows[1]).toMatchObject({
+      cvId: 2,
+      sent: 2,
+      responded: 1,
+      reachedInterview: 1,
+      responseRate: 50,
+      interviewRate: 50,
+    });
+  });
+
+  it("uses the same definitions as computeStats (Rejected replied, but did not reach an interview)", () => {
+    const apps = [withCv(1, "Rejected")];
+
+    expect(computeCvStats(apps, [cvA])[0]).toMatchObject({
+      responded: 1,
+      reachedInterview: 0,
+    });
+    expect(computeStats(apps, TODAY)).toMatchObject({
+      responded: 1,
+      reachedInterview: 0,
+    });
+  });
+
+  it("adds a final no-CV row for unlinked applications", () => {
+    const rows = computeCvStats(
+      [withCv(null, "Applied"), withCv(1, "Applied")],
+      [cvA],
+    );
+
+    expect(rows.map((r) => [r.cvId, r.sent])).toEqual([
+      [1, 1],
+      [null, 1],
+    ]);
+  });
+
+  it("treats a cv_id that is not in the CV list (for example a deleted CV) as unlinked", () => {
+    const rows = computeCvStats([withCv(99, "Interview")], [cvA]);
+
+    expect(rows.find((r) => r.cvId === null)).toMatchObject({
+      sent: 1,
+      reachedInterview: 1,
+    });
+    expect(rows.find((r) => r.cvId === 1)?.sent).toBe(0);
+  });
+
+  it("keeps the order of the CV list", () => {
+    const rows = computeCvStats([], [cvB, cvA]);
+
+    expect(rows.map((r) => r.cvId)).toEqual([2, 1]);
   });
 });

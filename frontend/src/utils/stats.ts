@@ -1,4 +1,5 @@
 import type { Application, ApplicationStatus } from "@/types/application.types";
+import type { CV } from "@/types/cv.types";
 
 import {
   dateOnly,
@@ -117,4 +118,59 @@ export const computeStats = (
     byStatus,
     weekly,
   };
+};
+
+export interface ICvStats {
+  cvId: number | null; // null = applications with no (or a since-deleted) CV
+  sent: number;
+  responded: number;
+  reachedInterview: number;
+  responseRate: number; // 0-100
+  interviewRate: number; // 0-100
+}
+
+const buildCvStats = (
+  cvId: number | null,
+  applications: Application[],
+): ICvStats => {
+  const sent = applications.length;
+  const responded = applications.filter((a) =>
+    RESPONDED.includes(a.status),
+  ).length;
+  const reachedInterview = applications.filter((a) =>
+    REACHED_INTERVIEW.includes(a.status),
+  ).length;
+
+  return {
+    cvId,
+    sent,
+    responded,
+    reachedInterview,
+    responseRate: pct(responded, sent),
+    interviewRate: pct(reachedInterview, sent),
+  };
+};
+
+// One row per CV (in the order given, including CVs nothing was sent with),
+// then a final "no CV linked" row if any application has none. Uses the same
+// current-status definitions as computeStats.
+export const computeCvStats = (
+  applications: Application[],
+  cvs: CV[],
+): ICvStats[] => {
+  const knownIds = new Set(cvs.map((cv) => cv.id));
+
+  const rows = cvs.map((cv) =>
+    buildCvStats(
+      cv.id,
+      applications.filter((a) => a.cv_id === cv.id),
+    ),
+  );
+
+  const unlinked = applications.filter(
+    (a) => a.cv_id === null || !knownIds.has(a.cv_id),
+  );
+  if (unlinked.length > 0) rows.push(buildCvStats(null, unlinked));
+
+  return rows;
 };
