@@ -185,7 +185,8 @@ Create body:
   "job_link": "https://…",
   "linkedin_link": null,
   "notes": "Referred by …",
-  "follow_up_date": "2026-11-17"
+  "follow_up_date": "2026-11-17",
+  "cv_id": 3
 }
 ```
 
@@ -209,6 +210,7 @@ Create body:
 - Status is one of: `Applied`, `Interview`, `Technical Test`, `Offer`, `Accepted`, `Rejected`, `Ghosted`, `Withdrawn`.
 - Maximum **20** applications per user (`MAX_APPLICATIONS`), enforced inside a transaction under a per-user lock so parallel requests cannot exceed it.
 - Notes are capped at **500** characters.
+- `cv_id` is optional and links the CV that was sent. It must be one of the user's own CVs (otherwise `400 CV not found`), and `null` unlinks it. Deleting a CV keeps its applications and sets their `cv_id` to `null` (`ON DELETE SET NULL`).
 - `follow_up_date` must be a real calendar date in `YYYY-MM-DD` form (so `2026-02-30` is rejected).
 - Updates distinguish _omitted_ from _explicitly null_: required columns use `COALESCE`, while nullable ones (`job_link`, `linkedin_link`, `notes`, `follow_up_date`) use a presence flag, so a client can clear a value by sending `null` without wiping fields it did not mention.
 
@@ -228,10 +230,6 @@ Create body:
 | `npm run dev`   | Runs `src/server.ts` with hot reload        |
 | `npm run build` | Type-checks and compiles to `dist/`         |
 | `npm start`     | Runs the compiled server (`dist/server.js`) |
-
-The frontend dev server (`http://localhost:5173`) talks to this API directly; make sure `FRONTEND_URL` matches it.
-
----
 
 ## Deployment and CI
 
