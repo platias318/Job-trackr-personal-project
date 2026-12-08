@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
 import { useApplications } from "@/hooks/useApplications";
+import { useApplicationsView } from "@/hooks/useApplicationsView";
 import { useCVs } from "@/hooks/useCVs";
 import {
   type Application,
@@ -33,6 +34,7 @@ import { applicationsTabStyles } from "./ApplicationTab.styles";
 import { ApplicationToolbar } from "./ApplicationToolbar";
 import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { FollowUpAlert } from "./FollowUpAlert";
+import { KanbanBoard } from "./KanbanBoard";
 
 export const ApplicationsTab = () => {
   const { t } = useTranslation();
@@ -45,6 +47,7 @@ export const ApplicationsTab = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
+  const { view, setView } = useApplicationsView();
 
   const {
     applications,
@@ -53,6 +56,7 @@ export const ApplicationsTab = () => {
     create,
     update,
     remove,
+    moveToStatus,
     atLimit,
     limit,
   } = useApplications();
@@ -84,10 +88,26 @@ export const ApplicationsTab = () => {
     }
   };
 
+  const handleMove = async (id: number, status: ApplicationStatus) => {
+    try {
+      await moveToStatus(id, status);
+    } catch {
+      toast.error(t("Toasts.applicationMoveFailed"));
+    }
+  };
+
+  // The board is grouped by status, so stage sorts would have no visible
+  // effect there. Coerce only for display; the stored choice is restored when
+  // the user switches back to the table.
+  const effectiveSort: SortOption =
+    view === "board" && (sort === "stageFar" || sort === "stageEarly")
+      ? "newest"
+      : sort;
+
   const visibleApplications = filterAndSortApplications(applications, {
-    status: activeFilter,
+    status: view === "board" ? "All" : activeFilter,
     query,
-    sort,
+    sort: effectiveSort,
   });
 
   return (
@@ -135,16 +155,20 @@ export const ApplicationsTab = () => {
 
       <ApplicationToolbar
         query={query}
-        sort={sort}
+        sort={effectiveSort}
+        view={view}
         onQueryChange={setQuery}
         onSortChange={setSort}
+        onViewChange={setView}
       />
 
-      <ApplicationFilterBar
-        activeFilter={activeFilter}
-        applications={applications}
-        onChange={setActiveFilter}
-      />
+      {view === "table" && (
+        <ApplicationFilterBar
+          activeFilter={activeFilter}
+          applications={applications}
+          onChange={setActiveFilter}
+        />
+      )}
 
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -172,7 +196,7 @@ export const ApplicationsTab = () => {
         </Box>
       )}
 
-      {!loading && applications.length > 0 && (
+      {!loading && applications.length > 0 && view === "table" && (
         <ApplicationsTable
           applications={visibleApplications}
           cvNameById={cvNameById}
@@ -183,6 +207,7 @@ export const ApplicationsTab = () => {
 
       {!loading &&
         applications.length > 0 &&
+        view === "table" &&
         visibleApplications.length === 0 && (
           <Box sx={applicationsTabStyles.noResultsBox}>
             <Typography color="text.secondary">
@@ -194,6 +219,23 @@ export const ApplicationsTab = () => {
             </Typography>
           </Box>
         )}
+
+      {!loading &&
+        applications.length > 0 &&
+        view === "board" &&
+        (visibleApplications.length === 0 ? (
+          <Box sx={applicationsTabStyles.noResultsBox}>
+            <Typography color="text.secondary">
+              {t("Dashboard.ApplicationsTab.noApplicationsMatch")}
+            </Typography>
+          </Box>
+        ) : (
+          <KanbanBoard
+            applications={visibleApplications}
+            onEdit={handleEdit}
+            onMove={handleMove}
+          />
+        ))}
 
       <ApplicationFormModal
         open={modalOpen}
