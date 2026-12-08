@@ -46,6 +46,27 @@ export const useApplications = () => {
     setApplications((prev) => prev.filter((a) => a.id !== id));
   };
 
+  // Board drag-and-drop: moves the card optimistically, then rolls the status
+  // back if the API refuses. Only the status is sent — the board never invents
+  // a follow-up date, that stays a decision for the edit form.
+  const moveToStatus = async (id: number, status: ApplicationStatus) => {
+    const target = applications.find((a) => a.id === id);
+    if (!target || target.status === status) return;
+
+    setApplications((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, status } : a)),
+    );
+
+    try {
+      await applicationService.update(id, { status });
+    } catch (error) {
+      setApplications((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, status: target.status } : a)),
+      );
+      throw error;
+    }
+  };
+
   const filterByStatus = (status: ApplicationStatus | "All") =>
     status === "All"
       ? applications
@@ -59,6 +80,7 @@ export const useApplications = () => {
     create,
     update,
     remove,
+    moveToStatus,
     filterByStatus,
     atLimit: applications.length >= MAX_APPLICATIONS,
     limit: MAX_APPLICATIONS,

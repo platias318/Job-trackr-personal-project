@@ -165,6 +165,54 @@ describe("limit", () => {
   });
 });
 
+describe("moveToStatus", () => {
+  it("moves the card immediately and sends only the new status", async () => {
+    const { result } = await setup([
+      makeApplication({ id: 1, status: "Applied" }),
+      makeApplication({ id: 2, status: "Applied" }),
+    ]);
+    // Never resolves: the optimistic state must already be visible.
+    service.update.mockReturnValue(new Promise(() => {}));
+
+    act(() => {
+      void result.current.moveToStatus(1, "Offer");
+    });
+
+    expect(service.update).toHaveBeenCalledWith(1, { status: "Offer" });
+    expect(result.current.applications.map((a) => [a.id, a.status])).toEqual([
+      [1, "Offer"],
+      [2, "Applied"],
+    ]);
+  });
+
+  it("rolls the status back when the request fails", async () => {
+    const { result } = await setup([
+      makeApplication({ id: 1, status: "Applied" }),
+    ]);
+    service.update.mockRejectedValue(new Error("nope"));
+
+    await expect(
+      act(async () => {
+        await result.current.moveToStatus(1, "Offer");
+      }),
+    ).rejects.toThrow("nope");
+
+    expect(result.current.applications[0].status).toBe("Applied");
+  });
+
+  it("does nothing when the card is already in that status", async () => {
+    const { result } = await setup([
+      makeApplication({ id: 1, status: "Applied" }),
+    ]);
+
+    await act(async () => {
+      await result.current.moveToStatus(1, "Applied");
+    });
+
+    expect(service.update).not.toHaveBeenCalled();
+  });
+});
+
 describe("filterByStatus", () => {
   it("returns everything for 'All' and only the matching status otherwise", async () => {
     const { result } = await setup([
