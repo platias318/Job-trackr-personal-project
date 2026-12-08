@@ -4,6 +4,7 @@ interface IApplicationToolbarStyles {
   root: SxProps<Theme>;
   search: SxProps<Theme>;
   sort: SxProps<Theme>;
+  viewToggle: SxProps<Theme>;
 }
 
 export const applicationToolbarStyles: IApplicationToolbarStyles = {
@@ -19,5 +20,8 @@ export const applicationToolbarStyles: IApplicationToolbarStyles = {
   sort: {
     flex: "0 1 240px",
     minWidth: 200,
+  },
+  viewToggle: {
+    ml: "auto",
   },
 };
