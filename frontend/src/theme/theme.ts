@@ -1,21 +1,20 @@
 import { createTheme } from "@mui/material/styles";
 
-export const getTheme = (isDark: boolean) =>
+import type { AccentPreset } from "@/types/appearance.types";
+
+import { ACCENT_PALETTES } from "./accents";
+
+interface ThemeOptions {
+  isDark: boolean;
+  accent: AccentPreset;
+}
+
+export const getTheme = ({ isDark, accent }: ThemeOptions) =>
   createTheme({
     palette: {
       mode: isDark ? "dark" : "light",
-      primary: {
-        main: "#6366f1",
-        light: "#818cf8",
-        dark: "#4f46e5",
-        contrastText: "#ffffff",
-      },
-      secondary: {
-        main: "#ec4899",
-        light: "#f472b6",
-        dark: "#db2777",
-        contrastText: "#ffffff",
-      },
+      primary: ACCENT_PALETTES[accent].primary,
+      secondary: ACCENT_PALETTES[accent].secondary,
       background: {
         default: isDark ? "#0f172a" : "#f8fafc",
         paper: isDark ? "#1e293b" : "#ffffff",
@@ -48,7 +47,7 @@ export const getTheme = (isDark: boolean) =>
       divider: isDark ? "#1e293b" : "#e2e8f0",
     },
     typography: {
-      fontFamily: '"Inter", "Roboto", sans-serif',
+      fontFamily: '"Inter Variable", "Inter", "Roboto", sans-serif',
       h1: { fontWeight: 700 },
       h2: { fontWeight: 700 },
       h3: { fontWeight: 600 },
@@ -61,6 +60,13 @@ export const getTheme = (isDark: boolean) =>
       borderRadius: 10,
     },
     components: {
+      MuiCssBaseline: {
+        styleOverrides: {
+          ":root": {
+            colorScheme: isDark ? "dark" : "light",
+          },
+        },
+      },
       MuiCard: {
         styleOverrides: {
           root: {

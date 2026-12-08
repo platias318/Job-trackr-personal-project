@@ -7,10 +7,10 @@ import { getTheme } from "@/theme/theme";
 import { AppToastContainer } from "./Toast/AppToastContainer";
 
 export const ThemedApp = () => {
-  const { isDark } = useThemeMode();
+  const { isDark, accent } = useThemeMode();
 
   return (
-    <ThemeProvider theme={getTheme(isDark)}>
+    <ThemeProvider theme={getTheme({ isDark, accent })}>
       <CssBaseline />
       <App />
       <AppToastContainer />

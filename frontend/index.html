@@ -29,13 +29,70 @@
     <meta property="og:url" content="https://www.jobtrackrproject.work" />
     <meta property="og:image" content="/og-image.png" />
 
-    <!-- Theme color (mobile browser UI) -->
-    <meta name="theme-color" content="#0f172a" />
+    <!-- Theme color (mobile browser UI), kept in sync by the script below. -->
+    <meta id="theme-color-meta" name="theme-color" content="#0f172a" />
+
+    <!--
+      Resolve the saved appearance before the first paint so light-mode and
+      system-mode users never see a dark flash. Mirrors the logic (and the
+      storage keys) in src/context/ThemeProvider.tsx.
+    -->
+    <script>
+      (function () {
+        var mode = "dark";
+
+        try {
+          var raw = localStorage.getItem("appearance");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (
+              parsed &&
+              (parsed.mode === "light" ||
+                parsed.mode === "dark" ||
+                parsed.mode === "system")
+            ) {
+              mode = parsed.mode;
+            }
+          } else if (localStorage.getItem("theme") === "light") {
+            mode = "light";
+          }
+        } catch (error) {
+          // Ignore malformed or unavailable storage and keep the default.
+        }
+
+        var isDark =
+          mode === "dark" ||
+          (mode === "system" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+        var resolved = isDark ? "dark" : "light";
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+
+        var meta = document.getElementById("theme-color-meta");
+        if (meta) {
+          meta.setAttribute("content", isDark ? "#0f172a" : "#f8fafc");
+        }
+      })();
+    </script>
 
     <style>
+      /* Dark is the default; the script above adds data-theme="light" when
+         needed, so the pre-JS paint matches the active theme. */
+      html {
+        color-scheme: dark;
+      }
+
+      html[data-theme="light"] {
+        color-scheme: light;
+      }
+
       body {
         margin: 0;
         font-family:
+          "Inter Variable",
+          "Inter",
           system-ui,
           -apple-system,
           BlinkMacSystemFont,
@@ -49,6 +106,11 @@
           sans-serif;
         background-color: #0f172a;
         color: #e5e7eb;
+      }
+
+      html[data-theme="light"] body {
+        background-color: #f8fafc;
+        color: #0f172a;
       }
 
       #root {

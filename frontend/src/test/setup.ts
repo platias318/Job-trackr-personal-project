@@ -1,7 +1,15 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+
+import { installMatchMedia } from "./media";
+
+beforeEach(() => {
+  // Reinstall before every test: the vitest config restores mocks between
+  // tests, which would otherwise strip the matchMedia implementation.
+  installMatchMedia();
+});
 
 afterEach(() => {
   cleanup();
