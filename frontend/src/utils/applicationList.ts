@@ -1,3 +1,4 @@
+import type { ApplicationsView } from "@/hooks/useApplicationsView";
 import type { Application, ApplicationStatus } from "@/types/application.types";
 
 import { dateOnly } from "./followUp";
@@ -16,6 +17,18 @@ export const SORT_OPTIONS: SortOption[] = [
   "stageEarly",
   "followUp",
 ];
+
+// Sorts that depend on the status column. The board already groups by status,
+// so it both hides them and renders as if "newest" were chosen.
+export const STAGE_SORTS: SortOption[] = ["stageFar", "stageEarly"];
+
+// Single source of truth for how the chosen sort applies to each view. The
+// stored choice is never modified, so switching back to the table restores it.
+export const sortForView = (
+  sort: SortOption,
+  view: ApplicationsView,
+): SortOption =>
+  view === "board" && STAGE_SORTS.includes(sort) ? "newest" : sort;
 
 export const STAGE_RANK: Record<ApplicationStatus, number> = {
   Accepted: 8,
