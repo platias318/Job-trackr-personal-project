@@ -185,35 +185,12 @@ stores only the id, statuses and timestamps — never the company, title, notes 
 application therefore removes its personal data but keeps its anonymous outcome, which is what the
 stats tab counts. Deleting the *user* still cascades and removes the events.
 
-The table is managed by hand (like the rest of the schema). Apply this once in the Neon SQL editor:
-
-```sql
--- 1. History must outlive the application it describes.
-ALTER TABLE application_events
-  DROP CONSTRAINT IF EXISTS application_events_application_id_fkey;
-
--- 2. Tell creation, moves and deletions apart, and mark backfilled rows.
-ALTER TABLE application_events
-  ADD COLUMN IF NOT EXISTS event_type TEXT NOT NULL DEFAULT 'status_changed',
-  ADD COLUMN IF NOT EXISTS inferred BOOLEAN NOT NULL DEFAULT FALSE;
-
-UPDATE application_events SET event_type = 'created' WHERE from_status IS NULL;
-
--- 3. Give every live application a dated point for its current status when the
---    history cannot explain it. updated_at is the best guess we have.
-INSERT INTO application_events
-  (application_id, user_id, from_status, to_status, event_type, inferred, created_at)
-SELECT a.id, a.user_id, NULL, a.status, 'status_changed', TRUE, a.updated_at
-FROM applications a
-WHERE NOT EXISTS (
-  SELECT 1 FROM application_events e
-  WHERE e.application_id = a.id AND e.to_status = a.status
-);
-
--- 4. Index for the per-user, per-status, per-window counts.
-CREATE INDEX IF NOT EXISTS idx_application_events_user_status_created
-  ON application_events (user_id, to_status, created_at);
-```
+The table is managed by hand, like the rest of the schema, and the change is applied directly in the
+Neon SQL editor — there are no migration files in this repo. Its live shape is: `event_type` defaults
+to `status_changed`, `inferred` marks the rows written by the backfill, and `application_id` has no
+foreign key so the history outlives the application. The backfill gives every live application one
+`inferred` event at its `updated_at` for the status it currently has, and only when that status is not
+already in its history.
 
 Create body:
 
