@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createApplication: vi.fn(),
   updateApplication: vi.fn(),
   deleteApplication: vi.fn(),
+  getEventsByUser: vi.fn(),
 }));
 
 vi.mock("../config/db.js", () => ({
@@ -27,6 +28,10 @@ vi.mock("../services/application.service.js", async (importOriginal) => ({
   createApplication: mocks.createApplication,
   updateApplication: mocks.updateApplication,
   deleteApplication: mocks.deleteApplication,
+}));
+
+vi.mock("../services/applicationEvent.service.js", () => ({
+  getEventsByUser: mocks.getEventsByUser,
 }));
 
 import {
@@ -53,6 +58,7 @@ beforeEach(() => {
 describe("authentication", () => {
   it.each([
     ["GET", "/api/applications"],
+    ["GET", "/api/applications/events"],
     ["POST", "/api/applications"],
     ["PUT", "/api/applications/1"],
     ["DELETE", "/api/applications/1"],
@@ -65,6 +71,34 @@ describe("authentication", () => {
     expect(mocks.createApplication).not.toHaveBeenCalled();
     expect(mocks.updateApplication).not.toHaveBeenCalled();
     expect(mocks.deleteApplication).not.toHaveBeenCalled();
+    expect(mocks.getEventsByUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/applications/events", () => {
+  it("returns the signed-in user's status history", async () => {
+    const events = [{ id: 1, application_id: 3, to_status: "Rejected" }];
+    mocks.getEventsByUser.mockResolvedValue(events);
+
+    const res = await request(app)
+      .get("/api/applications/events")
+      .set(authed());
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ events });
+    expect(mocks.getEventsByUser).toHaveBeenCalledWith(TEST_USER.id);
+    expect(mocks.getApplicationsByUser).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 when the service fails", async () => {
+    mocks.getEventsByUser.mockRejectedValue(new Error("db"));
+
+    const res = await request(app)
+      .get("/api/applications/events")
+      .set(authed());
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "Failed to fetch application history" });
   });
 });
 

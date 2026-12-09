@@ -9,6 +9,7 @@ import {
   InvalidCVError,
   updateApplication,
 } from "../services/application.service.js";
+import { getEventsByUser } from "../services/applicationEvent.service.js";
 import {
   CreateApplicationPayload,
   UpdateApplicationPayload,
@@ -32,6 +33,19 @@ router.get("/", async (req: Request, res: Response): Promise<void> => {
     res.json({ applications });
   } catch {
     res.status(500).json({ error: "Failed to fetch applications" });
+  }
+});
+
+// The status history, including applications that were deleted. It is what
+// lets the stats tab count outcomes the user no longer has rows for.
+router.get("/events", async (req: Request, res: Response): Promise<void> => {
+  const user = req.user as User;
+
+  try {
+    const events = await getEventsByUser(user.id);
+    res.json({ events });
+  } catch {
+    res.status(500).json({ error: "Failed to fetch application history" });
   }
 });
 

@@ -12,6 +12,7 @@ import {
   MAX_APPLICATIONS,
   UpdateApplicationPayload,
 } from "../types/application.types.js";
+import { recordStatusEvent } from "./applicationEvent.service.js";
 
 export class ApplicationLimitError extends Error {
   constructor() {
@@ -90,6 +91,14 @@ export const createApplication = (
         data.cv_id ?? null,
       ],
     );
+    await recordStatusEvent(
+      client,
+      rows[0].id,
+      userId,
+      null,
+      rows[0].status,
+      "created",
+    );
     return rows[0];
   });
 
@@ -100,6 +109,16 @@ export const updateApplication = (
 ): Promise<Application | null> =>
   withTransaction(async (client) => {
     await assertCvOwnedByUser(client, data.cv_id, userId);
+
+    // Lock the row and remember the old status so a real change can be logged.
+    let previousStatus: Application["status"] | null = null;
+    if (data.status !== undefined) {
+      const { rows: current } = await client.query(
+        "SELECT status FROM applications WHERE id = $1 AND user_id = $2 FOR UPDATE",
+        [id, userId],
+      );
+      previousStatus = current[0]?.status ?? null;
+    }
 
     const { rows } = await client.query(
       `UPDATE applications
@@ -134,16 +153,38 @@ export const updateApplication = (
         userId,
       ],
     );
-    return rows[0] ?? null;
+
+    const updated: Application | undefined = rows[0];
+    if (updated && previousStatus && previousStatus !== updated.status) {
+      await recordStatusEvent(
+        client,
+        id,
+        userId,
+        previousStatus,
+        updated.status,
+      );
+    }
+    return updated ?? null;
   });
 
+// One statement: the deleted row's status feeds the history event, so a
+// deleted application keeps counting in the stats while its data is gone.
+// The event carries no company, title, notes or links on purpose.
 export const deleteApplication = async (
   id: number,
   userId: number,
 ): Promise<boolean> => {
-  const { rowCount } = await pool.query(
-    "DELETE FROM applications WHERE id = $1 AND user_id = $2",
+  const { rows } = await pool.query(
+    `WITH removed AS (
+       DELETE FROM applications
+       WHERE id = $1 AND user_id = $2
+       RETURNING status
+     ), logged AS (
+       INSERT INTO application_events (application_id, user_id, from_status, to_status, event_type)
+       SELECT $1, $2, status, status, 'deleted' FROM removed
+     )
+     SELECT COUNT(*)::int AS removed FROM removed`,
     [id, userId],
   );
-  return (rowCount ?? 0) > 0;
+  return (rows[0]?.removed ?? 0) > 0;
 };
