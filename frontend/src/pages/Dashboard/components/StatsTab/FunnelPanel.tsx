@@ -33,11 +33,6 @@ export const FunnelPanel = ({ funnel }: IProps) => {
       <Box mt={2}>
         {STAGES.map(({ key, labelKey }, index) => {
           const count = funnel[key];
-          const previous = index === 0 ? count : funnel[STAGES[index - 1].key];
-          const share =
-            index === 0 || previous === 0
-              ? null
-              : Math.round((count / previous) * 100);
           const width =
             funnel.applied === 0 ? 0 : (count / funnel.applied) * 100;
           const label = t(`Dashboard.stats.${labelKey}`);
@@ -59,19 +54,7 @@ export const FunnelPanel = ({ funnel }: IProps) => {
                   }}
                 />
               </Box>
-              <Typography sx={statsTabStyles.barCount}>
-                {count}
-                {share !== null && (
-                  <Typography
-                    component="span"
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                  >
-                    {share}%
-                  </Typography>
-                )}
-              </Typography>
+              <Typography sx={statsTabStyles.barCount}>{count}</Typography>
             </Box>
           );
         })}

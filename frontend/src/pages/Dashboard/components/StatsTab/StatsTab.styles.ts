@@ -65,11 +65,23 @@ export const statsTabStyles: IStatsTabStyles = {
     flexWrap: "wrap",
   },
   modeToggle: {
+    "& .MuiToggleButtonGroup-grouped": {
+      borderColor: "text.secondary",
+    },
     "& .MuiToggleButton-root": {
       px: 1.5,
       py: 0.5,
       fontSize: "0.8rem",
+      fontWeight: 600,
       textTransform: "none",
+      color: "text.primary",
+      "&:hover": { backgroundColor: "action.hover" },
+    },
+    "& .MuiToggleButton-root.Mui-selected": {
+      backgroundColor: "primary.main",
+      color: "primary.contrastText",
+      borderColor: "primary.main",
+      "&:hover": { backgroundColor: "primary.dark" },
     },
   },
   windowSelect: {
