@@ -6,14 +6,15 @@ interface IStatsTabStyles {
   kpiValue: SxProps<Theme>;
   panelGrid: SxProps<Theme>;
   panel: SxProps<Theme>;
+  panelHeader: SxProps<Theme>;
+  panelControls: SxProps<Theme>;
+  modeToggle: SxProps<Theme>;
+  windowSelect: SxProps<Theme>;
   barRow: SxProps<Theme>;
   barLabel: SxProps<Theme>;
   barTrack: SxProps<Theme>;
   barFill: SxProps<Theme>;
   barCount: SxProps<Theme>;
-  weekChart: SxProps<Theme>;
-  weekColumn: SxProps<Theme>;
-  weekBar: SxProps<Theme>;
   cvRow: SxProps<Theme>;
   emptyBox: SxProps<Theme>;
 }
@@ -49,6 +50,35 @@ export const statsTabStyles: IStatsTabStyles = {
     borderColor: "divider",
     backgroundColor: "background.paper",
   },
+  panelHeader: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 1,
+    mb: 2,
+  },
+  panelControls: {
+    display: "flex",
+    alignItems: "center",
+    gap: 1,
+    flexWrap: "wrap",
+  },
+  modeToggle: {
+    "& .MuiToggleButton-root": {
+      px: 1.5,
+      py: 0.5,
+      fontSize: "0.8rem",
+      textTransform: "none",
+    },
+  },
+  windowSelect: {
+    minWidth: 132,
+    "& .MuiSelect-select": {
+      py: 0.75,
+      fontSize: "0.8rem",
+    },
+  },
   barRow: {
     display: "grid",
     gridTemplateColumns: "minmax(90px, 130px) 1fr 28px",
@@ -83,37 +113,6 @@ export const statsTabStyles: IStatsTabStyles = {
     fontSize: "0.85rem",
     fontWeight: 700,
     textAlign: "right",
-  },
-  weekChart: {
-    display: "flex",
-    alignItems: "flex-end",
-    gap: { xs: 0.75, sm: 1.5 },
-    height: 180,
-    pt: 2,
-  },
-  weekColumn: {
-    flex: 1,
-    height: "100%",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 0.5,
-    minWidth: 0,
-  },
-  weekBar: {
-    width: "100%",
-    maxWidth: 40,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    backgroundColor: "primary.main",
-    transformOrigin: "bottom",
-    animation: "statsGrowY 600ms ease-out both",
-    "@keyframes statsGrowY": {
-      from: { transform: "scaleY(0)" },
-      to: { transform: "scaleY(1)" },
-    },
-    "@media (prefers-reduced-motion: reduce)": { animation: "none" },
   },
   cvRow: {
     display: "flex",

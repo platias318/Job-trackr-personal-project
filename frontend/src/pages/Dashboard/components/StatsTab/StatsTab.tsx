@@ -1,7 +1,18 @@
 import InsightsOutlinedIcon from "@mui/icons-material/InsightsOutlined";
-import { Alert, Box, Skeleton, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  MenuItem,
+  Select,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+} from "@mui/material";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useApplicationEvents } from "@/hooks/useApplicationEvents";
 import { useApplications } from "@/hooks/useApplications";
 import { useCVs } from "@/hooks/useCVs";
 import {
@@ -9,10 +20,34 @@ import {
   STATUS_META,
   STATUS_TRANSLATION_KEYS,
 } from "@/types/application.types";
+import { todayString } from "@/utils/followUp";
+import {
+  computeFunnel,
+  computeRepeatCompanies,
+  computeStaleApplications,
+  computeStatusOverTime,
+  countByStatus,
+  reachedEntries,
+} from "@/utils/history";
 import { computeCvStats, computeStats } from "@/utils/stats";
 
 import { CvPerformancePanel } from "./CvPerformancePanel";
+import { FunnelPanel } from "./FunnelPanel";
+import { RepeatCompaniesPanel } from "./RepeatCompaniesPanel";
+import { StalePanel } from "./StalePanel";
 import { statsTabStyles } from "./StatsTab.styles";
+import { StatusOverTimePanel } from "./StatusOverTimePanel";
+
+type StatsMode = "now" | "reached";
+
+const MONTHS_SHOWN = 6;
+
+const WINDOWS: { value: number | "all"; labelKey: string }[] = [
+  { value: 30, labelKey: "window30" },
+  { value: 90, labelKey: "window90" },
+  { value: 365, labelKey: "window12m" },
+  { value: "all", labelKey: "windowAll" },
+];
 
 interface IKpiProps {
   label: string;
@@ -35,12 +70,16 @@ const Kpi = ({ label, value, hint }: IKpiProps) => (
 );
 
 export const StatsTab = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const { applications, loading, error } = useApplications();
   const { cvs } = useCVs();
+  const { events, loading: eventsLoading } = useApplicationEvents();
 
-  if (loading) {
+  const [mode, setMode] = useState<StatsMode>("reached");
+  const [windowDays, setWindowDays] = useState<number | "all">(90);
+
+  if (loading || eventsLoading) {
     return <Skeleton variant="rounded" height={320} />;
   }
 
@@ -48,7 +87,7 @@ export const StatsTab = () => {
     return <Alert severity="error">{error}</Alert>;
   }
 
-  if (applications.length === 0) {
+  if (applications.length === 0 && events.length === 0) {
     return (
       <Box sx={statsTabStyles.emptyBox}>
         <InsightsOutlinedIcon
@@ -61,10 +100,24 @@ export const StatsTab = () => {
     );
   }
 
-  const stats = computeStats(applications);
+  const today = todayString();
+  const stats = computeStats(applications, today);
   const cvStats = computeCvStats(applications, cvs);
-  const maxStatus = Math.max(...Object.values(stats.byStatus), 1);
-  const maxWeek = Math.max(...stats.weekly.map((w) => w.count), 1);
+  const entries = reachedEntries(applications, events);
+  const byStatus =
+    mode === "now"
+      ? stats.byStatus
+      : countByStatus(
+          entries,
+          windowDays === "all" ? null : windowDays,
+          today,
+        );
+  const maxStatus = Math.max(...Object.values(byStatus), 1);
+
+  const funnel = computeFunnel(applications, events);
+  const months = computeStatusOverTime(applications, events, MONTHS_SHOWN, today);
+  const stale = computeStaleApplications(applications, events, today);
+  const repeated = computeRepeatCompanies(applications);
 
   return (
     <Box>
@@ -89,11 +142,54 @@ export const StatsTab = () => {
 
       <Box sx={statsTabStyles.panelGrid}>
         <Box sx={statsTabStyles.panel}>
-          <Typography variant="subtitle1" fontWeight={700} mb={2}>
-            {t("Dashboard.stats.byStatus")}
+          <Box sx={statsTabStyles.panelHeader}>
+            <Typography variant="subtitle1" fontWeight={700}>
+              {t("Dashboard.stats.byStatus")}
+            </Typography>
+            <Box sx={statsTabStyles.panelControls}>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={mode}
+                onChange={(_, next: StatsMode | null) => {
+                  if (next) setMode(next);
+                }}
+                aria-label={t("Dashboard.stats.modeAria")}
+                sx={statsTabStyles.modeToggle}
+              >
+                <ToggleButton value="now">
+                  {t("Dashboard.stats.modeNow")}
+                </ToggleButton>
+                <ToggleButton value="reached">
+                  {t("Dashboard.stats.modeReached")}
+                </ToggleButton>
+              </ToggleButtonGroup>
+              {mode === "reached" && (
+                <Select
+                  size="small"
+                  value={windowDays}
+                  onChange={(event) =>
+                    setWindowDays(event.target.value as number | "all")
+                  }
+                  inputProps={{ "aria-label": t("Dashboard.stats.windowAria") }}
+                  sx={statsTabStyles.windowSelect}
+                >
+                  {WINDOWS.map(({ value, labelKey }) => (
+                    <MenuItem key={value} value={value}>
+                      {t(`Dashboard.stats.${labelKey}`)}
+                    </MenuItem>
+                  ))}
+                </Select>
+              )}
+            </Box>
+          </Box>
+          <Typography variant="caption" color="text.secondary" display="block" mb={2}>
+            {mode === "now"
+              ? t("Dashboard.stats.nowHint")
+              : t("Dashboard.stats.reachedHint")}
           </Typography>
           {APPLICATION_STATUSES.map((status) => {
-            const count = stats.byStatus[status];
+            const count = byStatus[status];
             const label = t(
               `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
             );
@@ -121,38 +217,13 @@ export const StatsTab = () => {
           })}
         </Box>
 
-        <Box sx={statsTabStyles.panel}>
-          <Typography variant="subtitle1" fontWeight={700}>
-            {t("Dashboard.stats.perWeek")}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t("Dashboard.stats.lastWeeks", { count: stats.weekly.length })}
-          </Typography>
-          <Box sx={statsTabStyles.weekChart}>
-            {stats.weekly.map((week) => (
-              <Box key={week.weekStart} sx={statsTabStyles.weekColumn}>
-                <Typography variant="caption" fontWeight={700}>
-                  {week.count > 0 ? week.count : ""}
-                </Typography>
-                <Box
-                  sx={{
-                    ...statsTabStyles.weekBar,
-                    height: `${week.count === 0 ? 3 : (week.count / maxWeek) * 100}%`,
-                    opacity: week.count === 0 ? 0.25 : 1,
-                  }}
-                  role="img"
-                  aria-label={`${week.weekStart}: ${week.count}`}
-                />
-                <Typography variant="caption" color="text.secondary" noWrap>
-                  {new Date(`${week.weekStart}T00:00:00`).toLocaleDateString(
-                    i18n.resolvedLanguage,
-                    { day: "numeric", month: "short" },
-                  )}
-                </Typography>
-              </Box>
-            ))}
-          </Box>
-        </Box>
+        <StatusOverTimePanel buckets={months} />
+
+        <FunnelPanel funnel={funnel} />
+
+        <StalePanel rows={stale} />
+
+        {repeated.length > 0 && <RepeatCompaniesPanel rows={repeated} />}
 
         {cvs.length > 0 && <CvPerformancePanel rows={cvStats} cvs={cvs} />}
       </Box>
