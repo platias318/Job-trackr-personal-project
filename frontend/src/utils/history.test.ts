@@ -74,10 +74,26 @@ describe("reachedEntries", () => {
     ]);
   });
 
-  it("does not treat a deletion as a status the application reached", () => {
+  it("counts the status an application had when it was deleted", () => {
     const entries = reachedEntries([], [deleted(5, "Rejected", "2026-10-02")]);
 
-    expect(entries).toEqual([]);
+    expect(entries).toEqual([
+      { applicationId: 5, status: "Rejected", at: "2026-10-02" },
+    ]);
+  });
+
+  it("counts a status that only appears as the origin of a later move", () => {
+    // History that predates the log: the only trace of Applied is the move
+    // that left it. Without this the application is never counted as applied.
+    const entries = reachedEntries(
+      [],
+      [changed(7, "Applied", "Ghosted", "2026-10-05")],
+    );
+
+    expect(entries).toEqual([
+      { applicationId: 7, status: "Applied", at: "2026-10-05" },
+      { applicationId: 7, status: "Ghosted", at: "2026-10-05" },
+    ]);
   });
 
   it("keeps the earliest date for a status reached more than once", () => {
@@ -193,6 +209,14 @@ describe("countByStatus", () => {
     expect(countByStatus(entries, 90, TODAY).Rejected).toBe(1);
   });
 
+  it("counts an application whose only trace is its deletion", () => {
+    // It predates the log and never moved, so the deletion is all we know.
+    const entries = reachedEntries([], [deleted(8, "Rejected", "2026-10-20")]);
+
+    expect(countByStatus(entries, 90, TODAY).Rejected).toBe(1);
+    expect(countByStatus(entries, 90, TODAY).Applied).toBe(0);
+  });
+
   it("treats the first day of the window as inside and the day before as outside", () => {
     const inside = reachedEntries([], [created(1, "Rejected", "2026-08-20")]);
     const outside = reachedEntries([], [created(2, "Rejected", "2026-08-19")]);
@@ -251,6 +275,33 @@ describe("computeFunnel", () => {
     });
   });
 
+  it("counts an interview that only appears as the origin of a rejection", () => {
+    // The application was interviewed before the log existed and rejected
+    // after it, so Interview has no event of its own.
+    const funnel = computeFunnel(
+      [makeApplication({ id: 1, status: "Rejected" })],
+      [changed(1, "Interview", "Rejected", "2026-10-01")],
+    );
+
+    expect(funnel).toEqual({
+      applied: 1,
+      responded: 1,
+      interview: 1,
+      offer: 0,
+    });
+  });
+
+  it("counts an application deleted without ever changing status", () => {
+    const funnel = computeFunnel([], [deleted(4, "Applied", "2026-10-01")]);
+
+    expect(funnel).toEqual({
+      applied: 1,
+      responded: 0,
+      interview: 0,
+      offer: 0,
+    });
+  });
+
   it("returns zeros when there is nothing at all", () => {
     expect(computeFunnel([], [])).toEqual({
       applied: 0,
@@ -299,7 +350,7 @@ describe("computeStatusOverTime", () => {
     expect(buckets.reduce((sum, b) => sum + b.total, 0)).toBe(0);
   });
 
-  it("never counts a deletion as an entry", () => {
+  it("does not double-count a deletion of the same status", () => {
     const events = [
       created(1, "Applied", "2026-10-01"),
       deleted(1, "Applied", "2026-10-02"),

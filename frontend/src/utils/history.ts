@@ -31,21 +31,22 @@ export const zeroCounts = (): Record<ApplicationStatus, number> =>
     APPLICATION_STATUSES.map((status) => [status, 0]),
   ) as Record<ApplicationStatus, number>;
 
-// A deletion is not something an application "reached": it only closes the
-// story, so it never contributes a status count.
-const isEntry = (event: ApplicationEvent) => event.event_type !== "deleted";
+// A deletion records the status the application had when it was removed, so it
+// is not an entry time: it proves a status without dating the moment it was
+// reached.
+const isDeletion = (event: ApplicationEvent) => event.event_type === "deleted";
 
 export interface IStatusEntry {
   applicationId: number;
   status: ApplicationStatus;
-  at: string; // YYYY-MM-DD, the first day we know this status was reached
+  at: string; // YYYY-MM-DD, the earliest day the history proves this status
 }
 
 const entryKey = (applicationId: number, status: ApplicationStatus) =>
   `${applicationId}:${status}`;
 
 // Every (application, status) pair the data can prove, with the earliest day
-// it was reached. Applications that no longer exist are included: their
+// it is backed by. Applications that no longer exist are included: their
 // events survive the delete, which is the whole point of the log.
 export const reachedEntries = (
   applications: Application[],
@@ -68,7 +69,14 @@ export const reachedEntries = (
   };
 
   events.forEach((event) => {
-    if (!isEntry(event)) return;
+    // A move proves the application was in `from_status` right before its
+    // timestamp. Statuses reached before the log existed have no event of their
+    // own, so this is the only evidence that the application ever had them.
+    if (event.from_status) {
+      add(event.application_id, event.from_status, event.created_at);
+    }
+    // The target of any event counts too, including the status an application
+    // had when it was deleted: the row is gone, its outcome is not.
     add(event.application_id, event.to_status, event.created_at);
   });
 
@@ -207,7 +215,7 @@ export const computeStaleApplications = (
   // The latest time each application entered its current status.
   const enteredAt = new Map<string, string>();
   events.forEach((event) => {
-    if (!isEntry(event)) return;
+    if (isDeletion(event)) return;
     const day = dateOnly(event.created_at);
     if (!day) return;
     const key = entryKey(event.application_id, event.to_status);
