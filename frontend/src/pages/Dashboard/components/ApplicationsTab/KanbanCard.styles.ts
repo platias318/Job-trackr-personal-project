@@ -11,7 +11,7 @@ interface IKanbanCardStyles {
   company: SystemStyleObject<Theme>;
   title: SystemStyleObject<Theme>;
   meta: SystemStyleObject<Theme>;
-  grip: SystemStyleObject<Theme>;
+  menuButton: SystemStyleObject<Theme>;
 }
 
 export const kanbanCardStyles: IKanbanCardStyles = {
@@ -62,12 +62,11 @@ export const kanbanCardStyles: IKanbanCardStyles = {
     minWidth: 0,
     mt: 0.25,
   },
-  grip: {
+  menuButton: {
     position: "absolute",
-    top: 6,
-    right: 6,
-    fontSize: 18,
+    top: 2,
+    right: 2,
+    zIndex: 1,
     color: "text.disabled",
-    pointerEvents: "none",
   },
 };

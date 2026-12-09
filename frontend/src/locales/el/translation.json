@@ -106,6 +106,8 @@
       "viewTable": "Πίνακας",
       "viewBoard": "Πίνακας εργασίας",
       "kanbanEmptyColumn": "Καμία αίτηση",
+      "kanbanMoveTo": "Μετακίνηση σε…",
+      "boardScroll": "Κύλιση πίνακα",
       "createdOn": "Δημιουργήθηκε",
       "sort": {
         "newest": "Νεότερες πρώτα",

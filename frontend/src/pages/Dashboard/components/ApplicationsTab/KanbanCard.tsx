@@ -1,11 +1,25 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { useDraggable } from "@dnd-kit/core";
-import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
-import { Box, Card, CardActionArea, Typography } from "@mui/material";
-import { type MouseEvent, type PointerEvent, useRef } from "react";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import {
+  Box,
+  Card,
+  CardActionArea,
+  IconButton,
+  Menu,
+  MenuItem,
+  Typography,
+} from "@mui/material";
+import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Application } from "@/types/application.types";
+import {
+  type Application,
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+  STATUS_META,
+  STATUS_TRANSLATION_KEYS,
+} from "@/types/application.types";
 import { DRAG_ACTIVATION_DISTANCE } from "@/utils/kanban";
 
 import { FollowUpBadge } from "./FollowUpBadge";
@@ -14,17 +28,19 @@ import { kanbanCardStyles } from "./KanbanCard.styles";
 interface ICardViewProps {
   app: Application;
   onEdit?: (app: Application) => void;
+  onMove?: (id: number, status: ApplicationStatus) => void;
   rootRef?: (element: HTMLElement | null) => void;
   listeners?: DraggableSyntheticListeners;
   isDragging?: boolean;
   elevated?: boolean;
 }
 
-// Presentational card. Also used inside DragOverlay, where no drag wiring is
-// wanted, so the drag setup lives in KanbanCard below.
+// Presentational card. Also used inside DragOverlay, where no drag wiring or
+// move menu is wanted, so the drag setup lives in KanbanCard below.
 export const KanbanCardView = ({
   app,
   onEdit,
+  onMove,
   rootRef,
   listeners,
   isDragging,
@@ -32,6 +48,8 @@ export const KanbanCardView = ({
 }: ICardViewProps) => {
   const { t } = useTranslation();
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const menuId = `move-to-menu-${app.id}`;
 
   const handlePointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
     pointerStart.current = { x: event.clientX, y: event.clientY };
@@ -52,6 +70,13 @@ export const KanbanCardView = ({
     }
 
     onEdit?.(app);
+  };
+
+  const closeMenu = () => setMenuAnchor(null);
+
+  const handleMove = (status: ApplicationStatus) => {
+    closeMenu();
+    onMove?.(app.id, status);
   };
 
   return (
@@ -90,7 +115,44 @@ export const KanbanCardView = ({
         </Box>
       </CardActionArea>
 
-      <DragIndicatorIcon aria-hidden sx={kanbanCardStyles.grip} />
+      {onMove && (
+        <>
+          <IconButton
+            size="small"
+            aria-label={t("Dashboard.ApplicationsTab.kanbanMoveTo")}
+            aria-haspopup="menu"
+            aria-expanded={menuAnchor ? true : undefined}
+            aria-controls={menuAnchor ? menuId : undefined}
+            // Keep a press on the button from starting a card drag on touch
+            // or with the mouse.
+            onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onClick={(event) => setMenuAnchor(event.currentTarget)}
+            sx={kanbanCardStyles.menuButton}
+          >
+            <MoreVertIcon fontSize="small" />
+          </IconButton>
+          <Menu
+            id={menuId}
+            anchorEl={menuAnchor}
+            open={Boolean(menuAnchor)}
+            onClose={closeMenu}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+          >
+            {APPLICATION_STATUSES.filter(
+              (status) => status !== app.status,
+            ).map((status) => (
+              <MenuItem key={status} onClick={() => handleMove(status)}>
+                {STATUS_META[status].emoji}{" "}
+                {t(
+                  `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
+                )}
+              </MenuItem>
+            ))}
+          </Menu>
+        </>
+      )}
     </Card>
   );
 };
@@ -98,15 +160,17 @@ export const KanbanCardView = ({
 interface IProps {
   app: Application;
   onEdit: (app: Application) => void;
+  onMove: (id: number, status: ApplicationStatus) => void;
 }
 
-export const KanbanCard = ({ app, onEdit }: IProps) => {
+export const KanbanCard = ({ app, onEdit, onMove }: IProps) => {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: app.id });
 
   return (
     <KanbanCardView
       app={app}
       onEdit={onEdit}
+      onMove={onMove}
       rootRef={setNodeRef}
       listeners={listeners}
       isDragging={isDragging}
