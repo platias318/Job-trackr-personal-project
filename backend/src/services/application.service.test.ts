@@ -178,7 +178,8 @@ describe("createApplication", () => {
 
     await createApplication(7, newApplication);
 
-    expect(mocks.clientQuery).toHaveBeenCalledTimes(2); // COUNT + INSERT
+    const sqls = mocks.clientQuery.mock.calls.map(([sql]) => sql as string);
+    expect(sqls.some((sql) => sql.includes("FROM cvs"))).toBe(false);
   });
 
   it("rejects a CV that is not the user's with InvalidCVError and never inserts", async () => {
@@ -218,17 +219,22 @@ describe("updateApplication", () => {
     cv_id: 13,
   };
 
+  // A status change first reads (and locks) the old status, so the UPDATE is
+  // not always the first query: find it by its SQL.
+  const updateCall = () =>
+    mocks.clientQuery.mock.calls.find(([sql]) =>
+      (sql as string).includes("UPDATE applications"),
+    )!;
+
   it("scopes the update to the application AND the user", async () => {
     mocks.clientQuery.mockResolvedValue({ rows: [{ id: 3 }] });
 
     await updateApplication(3, 7, { status: "Interview" });
 
-    const params = mocks.clientQuery.mock.calls[0][1];
+    const params = updateCall()[1];
     expect(params[14]).toBe(3);
     expect(params[15]).toBe(7);
-    expect(mocks.clientQuery.mock.calls[0][0]).toContain(
-      "WHERE id = $15 AND user_id = $16",
-    );
+    expect(updateCall()[0]).toContain("WHERE id = $15 AND user_id = $16");
   });
 
   it("leaves nullable columns untouched when they are omitted", async () => {
@@ -236,7 +242,7 @@ describe("updateApplication", () => {
 
     await updateApplication(3, 7, { status: "Interview" });
 
-    const params = mocks.clientQuery.mock.calls[0][1];
+    const params = updateCall()[1];
     for (const field of Object.keys(FLAG) as (keyof typeof FLAG)[]) {
       expect(params[FLAG[field]]).toBe(false);
     }
@@ -253,7 +259,7 @@ describe("updateApplication", () => {
       cv_id: null,
     });
 
-    const params = mocks.clientQuery.mock.calls[0][1];
+    const params = updateCall()[1];
     for (const field of Object.keys(FLAG) as (keyof typeof FLAG)[]) {
       expect(params[FLAG[field]]).toBe(true);
       expect(params[VALUE[field]]).toBeNull();
@@ -268,7 +274,7 @@ describe("updateApplication", () => {
       follow_up_date: "2026-12-01",
     });
 
-    const params = mocks.clientQuery.mock.calls[0][1];
+    const params = updateCall()[1];
     expect(params[FLAG.job_link]).toBe(true);
     expect(params[VALUE.job_link]).toBe("https://example.com");
     expect(params[FLAG.follow_up_date]).toBe(true);
@@ -286,7 +292,7 @@ describe("updateApplication", () => {
       date_applied: "2026-10-10",
     });
 
-    expect(mocks.clientQuery.mock.calls[0][1].slice(0, 4)).toEqual([
+    expect(updateCall()[1].slice(0, 4)).toEqual([
       "New Co",
       "New Title",
       "Offer",
@@ -355,19 +361,121 @@ describe("updateApplication", () => {
   });
 });
 
-describe("deleteApplication", () => {
-  it("deletes by id and user and reports success", async () => {
-    mocks.poolQuery.mockResolvedValue({ rowCount: 1 });
-
-    await expect(deleteApplication(3, 7)).resolves.toBe(true);
-    expect(mocks.poolQuery).toHaveBeenCalledWith(
-      expect.stringContaining("WHERE id = $1 AND user_id = $2"),
-      [3, 7],
+describe("status history", () => {
+  const eventInserts = () =>
+    mocks.clientQuery.mock.calls.filter(([sql]) =>
+      (sql as string).includes("INSERT INTO application_events"),
     );
+
+  it("logs a creation event in the same transaction", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce(countRows(0))
+      .mockResolvedValueOnce({ rows: [{ id: 5, status: "Applied" }] });
+
+    await createApplication(7, newApplication);
+
+    expect(eventInserts()).toHaveLength(1);
+    expect(eventInserts()[0][1]).toEqual([5, 7, null, "Applied", "created"]);
+    expect(mocks.withTransaction).toHaveBeenCalledTimes(1);
   });
 
-  it.each([[0], [null]])("reports failure when rowCount is %j", async (rowCount) => {
-    mocks.poolQuery.mockResolvedValue({ rowCount });
+  it("logs an event when the status really changes, locking the row first", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ status: "Applied" }] }) // old status
+      .mockResolvedValueOnce({ rows: [{ id: 10, status: "Interview" }] }); // UPDATE
+
+    await updateApplication(10, 7, { status: "Interview" });
+
+    const [selectSql, selectParams] = mocks.clientQuery.mock.calls[0];
+    expect(selectSql).toContain("FOR UPDATE");
+    expect(selectParams).toEqual([10, 7]); // application id AND user id
+    expect(eventInserts()).toHaveLength(1);
+    expect(eventInserts()[0][1]).toEqual([
+      10,
+      7,
+      "Applied",
+      "Interview",
+      "status_changed",
+    ]);
+  });
+
+  it("logs nothing when the status is sent but unchanged", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ status: "Applied" }] })
+      .mockResolvedValueOnce({ rows: [{ id: 10, status: "Applied" }] });
+
+    await updateApplication(10, 7, { status: "Applied" });
+
+    expect(eventInserts()).toHaveLength(0);
+  });
+
+  it("does not even read the old status when the update has no status", async () => {
+    mocks.clientQuery.mockResolvedValueOnce({ rows: [{ id: 10 }] });
+
+    await updateApplication(10, 7, { notes: "x" });
+
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(1); // just the UPDATE
+    expect(eventInserts()).toHaveLength(0);
+  });
+
+  it("logs nothing and returns null for an application that is not the user's", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [] }) // lock finds nothing
+      .mockResolvedValueOnce({ rows: [] }); // UPDATE matches nothing
+
+    await expect(
+      updateApplication(404, 7, { status: "Offer" }),
+    ).resolves.toBeNull();
+    expect(eventInserts()).toHaveLength(0);
+  });
+
+  it("propagates a failing event insert so the transaction rolls back", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ status: "Applied" }] })
+      .mockResolvedValueOnce({ rows: [{ id: 10, status: "Offer" }] })
+      .mockRejectedValueOnce(new Error("db down"));
+
+    await expect(
+      updateApplication(10, 7, { status: "Offer" }),
+    ).rejects.toThrow("db down");
+  });
+});
+
+describe("deleteApplication", () => {
+  const deleteCall = () => mocks.poolQuery.mock.calls[0];
+
+  it("deletes by id and user and reports success", async () => {
+    mocks.poolQuery.mockResolvedValue({ rows: [{ removed: 1 }] });
+
+    await expect(deleteApplication(3, 7)).resolves.toBe(true);
+    expect(deleteCall()[0]).toContain("WHERE id = $1 AND user_id = $2");
+    expect(deleteCall()[1]).toEqual([3, 7]);
+  });
+
+  it("logs a deletion event in the same statement, with no application data", async () => {
+    mocks.poolQuery.mockResolvedValue({ rows: [{ removed: 1 }] });
+
+    await deleteApplication(3, 7);
+
+    const [sql] = deleteCall();
+    expect(sql).toContain("INSERT INTO application_events");
+    expect(sql).toContain("'deleted'");
+    expect(sql).not.toContain("company_name");
+    expect(sql).not.toContain("notes");
+    expect(sql).not.toContain("job_link");
+  });
+
+  it.each([[0], [null], [undefined]])(
+    "reports failure when the removed count is %j",
+    async (removed) => {
+      mocks.poolQuery.mockResolvedValue({ rows: [{ removed }] });
+
+      await expect(deleteApplication(3, 7)).resolves.toBe(false);
+    },
+  );
+
+  it("reports failure when nothing was returned", async () => {
+    mocks.poolQuery.mockResolvedValue({ rows: [] });
 
     await expect(deleteApplication(3, 7)).resolves.toBe(false);
   });

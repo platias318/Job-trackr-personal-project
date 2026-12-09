@@ -173,6 +173,47 @@ All endpoints return JSON. Errors have the shape `{ "error": "message" }`. Endpo
 | POST   | `/`    | Create. `201 { application }`. `400` on validation failure or when the limit is reached |
 | PUT    | `/:id` | Partial update → `{ application }`. `404` if not found / not yours                      |
 | DELETE | `/:id` | Delete → `{ message }`. `404` if not found / not yours                                  |
+| GET    | `/events` | Every status change of the user's applications, oldest first → `{ events }`          |
+
+Each event is `{ id, application_id, user_id, from_status, to_status, event_type, inferred, created_at }`.
+`from_status` is `null` for the event written when an application is created. `event_type` is
+`created`, `status_changed` or `deleted`. Events are written in the same transaction as the change that
+caused them, only when the status really changes.
+
+**History survives deletion.** `application_events.application_id` has no foreign key, and the event
+stores only the id, statuses and timestamps — never the company, title, notes or links. Deleting an
+application therefore removes its personal data but keeps its anonymous outcome, which is what the
+stats tab counts. Deleting the *user* still cascades and removes the events.
+
+The table is managed by hand (like the rest of the schema). Apply this once in the Neon SQL editor:
+
+```sql
+-- 1. History must outlive the application it describes.
+ALTER TABLE application_events
+  DROP CONSTRAINT IF EXISTS application_events_application_id_fkey;
+
+-- 2. Tell creation, moves and deletions apart, and mark backfilled rows.
+ALTER TABLE application_events
+  ADD COLUMN IF NOT EXISTS event_type TEXT NOT NULL DEFAULT 'status_changed',
+  ADD COLUMN IF NOT EXISTS inferred BOOLEAN NOT NULL DEFAULT FALSE;
+
+UPDATE application_events SET event_type = 'created' WHERE from_status IS NULL;
+
+-- 3. Give every live application a dated point for its current status when the
+--    history cannot explain it. updated_at is the best guess we have.
+INSERT INTO application_events
+  (application_id, user_id, from_status, to_status, event_type, inferred, created_at)
+SELECT a.id, a.user_id, NULL, a.status, 'status_changed', TRUE, a.updated_at
+FROM applications a
+WHERE NOT EXISTS (
+  SELECT 1 FROM application_events e
+  WHERE e.application_id = a.id AND e.to_status = a.status
+);
+
+-- 4. Index for the per-user, per-status, per-window counts.
+CREATE INDEX IF NOT EXISTS idx_application_events_user_status_created
+  ON application_events (user_id, to_status, created_at);
+```
 
 Create body:
 
