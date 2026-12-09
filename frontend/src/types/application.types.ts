@@ -60,6 +60,22 @@ export interface Application {
   updated_at: string;
 }
 
+// "created" is written when the application is added, "status_changed" on a
+// real move, "deleted" when it is deleted. Deleted applications keep their
+// events (no company, title, notes or links), so the stats can still count them.
+export type ApplicationEventType = "created" | "status_changed" | "deleted";
+
+export interface ApplicationEvent {
+  id: number;
+  application_id: number; // no matching Application once it is deleted
+  user_id: number;
+  from_status: ApplicationStatus | null; // null for the creation event
+  to_status: ApplicationStatus;
+  event_type: ApplicationEventType;
+  inferred: boolean; // backfilled from an application that predates the history
+  created_at: string;
+}
+
 export interface CreateApplicationPayload {
   company_name: string;
   job_title: string;

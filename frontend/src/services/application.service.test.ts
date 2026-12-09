@@ -1,7 +1,7 @@
 import { AxiosError } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { makeApplication } from "@/test/factories";
+import { makeApplication, makeEvent } from "@/test/factories";
 
 const api = vi.hoisted(() => ({
   get: vi.fn(),
@@ -41,6 +41,16 @@ describe("getAll", () => {
 
     await expect(applicationService.getAll()).resolves.toBe(applications);
     expect(api.get).toHaveBeenCalledWith("/api/applications");
+  });
+});
+
+describe("getEvents", () => {
+  it("loads the status history from the dedicated endpoint", async () => {
+    const events = [makeEvent(), makeEvent()];
+    api.get.mockResolvedValue({ data: { events } });
+
+    await expect(applicationService.getEvents()).resolves.toBe(events);
+    expect(api.get).toHaveBeenCalledWith("/api/applications/events");
   });
 });
 

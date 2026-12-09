@@ -1,4 +1,7 @@
-import type { Application } from "@/types/application.types";
+import type {
+  Application,
+  ApplicationEvent,
+} from "@/types/application.types";
 import type { CV } from "@/types/cv.types";
 
 let nextId = 1;
@@ -25,6 +28,20 @@ export const makeApplication = (
     ...overrides,
   };
 };
+
+export const makeEvent = (
+  overrides: Partial<ApplicationEvent> = {},
+): ApplicationEvent => ({
+  id: nextId++,
+  application_id: 1,
+  user_id: 1,
+  from_status: null,
+  to_status: "Applied",
+  event_type: "created",
+  inferred: false,
+  created_at: "2026-11-01T09:00:00.000Z",
+  ...overrides,
+});
 
 export const makeCV = (overrides: Partial<CV> = {}): CV => {
   const id = overrides.id ?? nextId++;

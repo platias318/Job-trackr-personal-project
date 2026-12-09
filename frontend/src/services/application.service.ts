@@ -2,6 +2,7 @@ import axios from "axios";
 
 import type {
   Application,
+  ApplicationEvent,
   CreateApplicationPayload,
   UpdateApplicationPayload,
 } from "@/types/application.types";
@@ -14,6 +15,12 @@ export const applicationService = {
       "/api/applications",
     );
     return res.data.applications;
+  },
+  getEvents: async (): Promise<ApplicationEvent[]> => {
+    const res = await api.get<{ events: ApplicationEvent[] }>(
+      "/api/applications/events",
+    );
+    return res.data.events;
   },
   create: async (payload: CreateApplicationPayload): Promise<Application> => {
     try {
