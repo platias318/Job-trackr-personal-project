@@ -9,6 +9,7 @@ import {
 import {
   filterAndSortApplications,
   SORT_OPTIONS,
+  sortForView,
   type SortOption,
   STAGE_RANK,
 } from "./applicationList";
@@ -228,5 +229,24 @@ describe("immutability", () => {
     list(apps, { sort: "newest" });
 
     expect(apps).toEqual(snapshot);
+  });
+});
+
+describe("sortForView", () => {
+  it("keeps the stage sorts on the table", () => {
+    expect(sortForView("stageFar", "table")).toBe("stageFar");
+    expect(sortForView("stageEarly", "table")).toBe("stageEarly");
+  });
+
+  it("falls back to newest for stage sorts on the board", () => {
+    expect(sortForView("stageFar", "board")).toBe("newest");
+    expect(sortForView("stageEarly", "board")).toBe("newest");
+  });
+
+  it("leaves the other sorts unchanged in both views", () => {
+    for (const sort of ["newest", "oldest", "followUp"] as const) {
+      expect(sortForView(sort, "table")).toBe(sort);
+      expect(sortForView(sort, "board")).toBe(sort);
+    }
   });
 });

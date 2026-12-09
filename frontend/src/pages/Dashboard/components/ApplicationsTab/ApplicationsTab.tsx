@@ -23,6 +23,7 @@ import {
 } from "@/types/application.types";
 import {
   filterAndSortApplications,
+  sortForView,
   type SortOption,
 } from "@/utils/applicationList";
 import { buildCvNameMap } from "@/utils/cv";
@@ -96,13 +97,7 @@ export const ApplicationsTab = () => {
     }
   };
 
-  // The board is grouped by status, so stage sorts would have no visible
-  // effect there. Coerce only for display; the stored choice is restored when
-  // the user switches back to the table.
-  const effectiveSort: SortOption =
-    view === "board" && (sort === "stageFar" || sort === "stageEarly")
-      ? "newest"
-      : sort;
+  const effectiveSort = sortForView(sort, view);
 
   const visibleApplications = filterAndSortApplications(applications, {
     status: view === "board" ? "All" : activeFilter,

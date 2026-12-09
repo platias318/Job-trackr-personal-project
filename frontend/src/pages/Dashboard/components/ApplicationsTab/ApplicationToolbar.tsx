@@ -10,14 +10,14 @@ import {
 import { useTranslation } from "react-i18next";
 
 import type { ApplicationsView } from "@/hooks/useApplicationsView";
-import { SORT_OPTIONS, type SortOption } from "@/utils/applicationList";
+import {
+  SORT_OPTIONS,
+  type SortOption,
+  STAGE_SORTS,
+} from "@/utils/applicationList";
 
 import { applicationToolbarStyles } from "./ApplicationToolbar.styles";
 import { ViewToggle } from "./ViewToggle";
-
-// Status is the column on the board, so these sorts would have no visible
-// effect there.
-const BOARD_HIDDEN_SORTS: SortOption[] = ["stageFar", "stageEarly"];
 
 interface IProps {
   query: string;
@@ -40,7 +40,7 @@ export const ApplicationToolbar = ({
 
   const sortOptions =
     view === "board"
-      ? SORT_OPTIONS.filter((option) => !BOARD_HIDDEN_SORTS.includes(option))
+      ? SORT_OPTIONS.filter((option) => !STAGE_SORTS.includes(option))
       : SORT_OPTIONS;
 
   return (
