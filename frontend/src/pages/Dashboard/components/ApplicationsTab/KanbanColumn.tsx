@@ -16,9 +16,15 @@ interface IProps {
   status: ApplicationStatus;
   applications: Application[];
   onEdit: (app: Application) => void;
+  onMove: (id: number, status: ApplicationStatus) => void;
 }
 
-export const KanbanColumn = ({ status, applications, onEdit }: IProps) => {
+export const KanbanColumn = ({
+  status,
+  applications,
+  onEdit,
+  onMove,
+}: IProps) => {
   const { t } = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const meta = STATUS_META[status];
@@ -64,7 +70,12 @@ export const KanbanColumn = ({ status, applications, onEdit }: IProps) => {
           </Typography>
         ) : (
           applications.map((app) => (
-            <KanbanCard key={app.id} app={app} onEdit={onEdit} />
+            <KanbanCard
+              key={app.id}
+              app={app}
+              onEdit={onEdit}
+              onMove={onMove}
+            />
           ))
         )}
       </Box>

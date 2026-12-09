@@ -106,6 +106,8 @@
       "viewTable": "Table",
       "viewBoard": "Board",
       "kanbanEmptyColumn": "No applications",
+      "kanbanMoveTo": "Move to…",
+      "boardScroll": "Board scroll",
       "createdOn": "Created",
       "sort": {
         "newest": "Newest first",

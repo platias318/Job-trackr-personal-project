@@ -98,18 +98,17 @@ export const KanbanBoard = ({ applications, onEdit, onMove }: IProps) => {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      <Box sx={kanbanBoardStyles.root}>
-        <KanbanScrollbar targetRef={boardRef} />
-        <Box ref={boardRef} sx={kanbanBoardStyles.board}>
-          {APPLICATION_STATUSES.map((status) => (
-            <KanbanColumn
-              key={status}
-              status={status}
-              applications={groups[status]}
-              onEdit={onEdit}
-            />
-          ))}
-        </Box>
+      <KanbanScrollbar targetRef={boardRef} />
+      <Box ref={boardRef} sx={kanbanBoardStyles.board}>
+        {APPLICATION_STATUSES.map((status) => (
+          <KanbanColumn
+            key={status}
+            status={status}
+            applications={groups[status]}
+            onEdit={onEdit}
+            onMove={onMove}
+          />
+        ))}
       </Box>
 
       <DragOverlay dropAnimation={null}>
