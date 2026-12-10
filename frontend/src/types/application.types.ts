@@ -99,3 +99,19 @@ export interface UpdateApplicationPayload {
   follow_up_date?: string | null;
   cv_id?: number | null;
 }
+
+// Longest job description the API accepts. Keep in sync on both sides.
+export const MIN_DESCRIPTION_LENGTH = 50;
+export const MAX_DESCRIPTION_LENGTH = 15_000;
+
+// What the AI could read from a pasted job description. It only pre-fills the
+// form: nothing is saved until the user submits it.
+export interface JobDraft {
+  company_name: string;
+  job_title: string;
+  notes: string;
+}
+
+// A `429` from /parse-description says which limit was hit, so the UI can name
+// the exact reason instead of blaming the AI for everything.
+export type ParseFailureCode = "rate_limited" | "ai_busy";

@@ -4,10 +4,31 @@ import type {
   Application,
   ApplicationEvent,
   CreateApplicationPayload,
+  JobDraft,
+  ParseFailureCode,
   UpdateApplicationPayload,
 } from "@/types/application.types";
 
 import api from "./api";
+
+// A parse failure the paste box can explain. `reason` is `null` when the cause
+// is unknown, so the UI falls back to its generic message.
+export class ParseDescriptionError extends Error {
+  reason: ParseFailureCode | null;
+
+  constructor(reason: ParseFailureCode | null) {
+    super("Failed to parse the job description");
+    this.name = "ParseDescriptionError";
+    this.reason = reason;
+  }
+}
+
+// The API puts the reason in `code` on a 429; anything else is not explainable.
+const parseFailureReason = (err: unknown): ParseFailureCode | null => {
+  if (!axios.isAxiosError(err)) return null;
+  const code = (err.response?.data as { code?: unknown } | undefined)?.code;
+  return code === "rate_limited" || code === "ai_busy" ? code : null;
+};
 
 export const applicationService = {
   getAll: async (): Promise<Application[]> => {
@@ -36,6 +57,17 @@ export const applicationService = {
         );
       }
       throw new Error("Failed to create application");
+    }
+  },
+  parseDescription: async (description: string): Promise<JobDraft> => {
+    try {
+      const res = await api.post<{ draft: JobDraft }>(
+        "/api/applications/parse-description",
+        { description },
+      );
+      return res.data.draft;
+    } catch (err: unknown) {
+      throw new ParseDescriptionError(parseFailureReason(err));
     }
   },
   update: async (

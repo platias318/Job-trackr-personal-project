@@ -19,6 +19,7 @@ import {
   type Application,
   type ApplicationStatus,
   type CreateApplicationPayload,
+  type JobDraft,
   STATUS_TRANSLATION_KEYS,
 } from "@/types/application.types";
 import {
@@ -36,6 +37,7 @@ import { ApplicationToolbar } from "./ApplicationToolbar";
 import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { FollowUpAlert } from "./FollowUpAlert";
 import { KanbanBoard } from "./KanbanBoard";
+import { PasteJobBar } from "./PasteJobBar";
 
 export const ApplicationsTab = () => {
   const { t } = useTranslation();
@@ -48,6 +50,7 @@ export const ApplicationsTab = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
+  const [draft, setDraft] = useState<JobDraft | null>(null);
   const { view, setView } = useApplicationsView();
 
   const {
@@ -67,6 +70,7 @@ export const ApplicationsTab = () => {
 
   const handleEdit = (app: Application) => {
     setEditingApp(app);
+    setDraft(null);
     setModalOpen(true);
   };
 
@@ -131,6 +135,7 @@ export const ApplicationsTab = () => {
               disabled={atLimit}
               onClick={() => {
                 setEditingApp(null);
+                setDraft(null);
                 setModalOpen(true);
               }}
             >
@@ -147,6 +152,15 @@ export const ApplicationsTab = () => {
       )}
 
       <FollowUpAlert applications={applications} onSelect={handleEdit} />
+
+      <PasteJobBar
+        disabled={atLimit}
+        onParsed={(parsed) => {
+          setEditingApp(null);
+          setDraft(parsed);
+          setModalOpen(true);
+        }}
+      />
 
       <ApplicationToolbar
         query={query}
@@ -237,6 +251,7 @@ export const ApplicationsTab = () => {
         onClose={() => setModalOpen(false)}
         onSubmit={handleSubmit}
         editingApplication={editingApp}
+        draft={draft}
         cvs={cvs}
       />
 

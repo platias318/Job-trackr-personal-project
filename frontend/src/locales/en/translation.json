@@ -162,7 +162,18 @@
         "cvNone": "No CV",
         "cvHelperNone": "Add a CV in the My CVs tab to link it here."
       },
-      "cv": "CV"
+      "cv": "CV",
+      "pasteJob": {
+        "label": "Paste a job description",
+        "helper": "The text is sent to an AI service (Groq) to fill in the form. Leave out personal details.",
+        "button": "Fill the form",
+        "busy": "The AI service has reached its limit. Try again in a minute or later.",
+        "rateLimited": "You have used this box too many times in the last minute. Wait a minute and try again.",
+        "failed": "Couldn't read the description. Try again or use Add Application.",
+        "review": "Filled in by AI. Check the details before saving.",
+        "chooseStatus": "Where is this application now?",
+        "dateHelper": "Set to today. Change it if you applied earlier."
+      }
     },
     "CVTab": {
       "myCVs": "My CVs",
