@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   CircularProgress,
@@ -8,6 +9,8 @@ import {
   DialogTitle,
   MenuItem,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
   useMediaQuery,
   useTheme,
@@ -20,6 +23,8 @@ import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
   type CreateApplicationPayload,
+  type JobDraft,
+  STATUS_TRANSLATION_KEYS,
 } from "@/types/application.types";
 import type { CV } from "@/types/cv.types";
 import { cvDisplayName } from "@/utils/cv";
@@ -28,6 +33,7 @@ import {
   dateOnly,
   DEFAULT_FOLLOW_UP_DAYS,
   FOLLOW_UP_STATUSES,
+  todayString,
 } from "@/utils/followUp";
 
 interface IProps {
@@ -36,15 +42,22 @@ interface IProps {
   onSubmit: (payload: CreateApplicationPayload) => Promise<void>;
   editingApplication?: Application | null;
   cvs: CV[];
+  draft?: JobDraft | null;
 }
 
-const today = new Date().toISOString().split("T")[0];
+// A pre-filled form starts with no status: only the user knows how far along
+// this application already is.
+interface IFormState extends Omit<CreateApplicationPayload, "status"> {
+  status: ApplicationStatus | "";
+}
 
-const emptyForm: CreateApplicationPayload = {
+const DRAFT_STATUSES: ApplicationStatus[] = ["Applied", "Interview"];
+
+const emptyForm: IFormState = {
   company_name: "",
   job_title: "",
   status: "Applied",
-  date_applied: today,
+  date_applied: "",
   job_link: "",
   linkedin_link: "",
   notes: "",
@@ -58,12 +71,13 @@ export const ApplicationFormModal = ({
   onSubmit,
   editingApplication,
   cvs,
+  draft,
 }: IProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
 
-  const [form, setForm] = useState<CreateApplicationPayload>(emptyForm);
+  const [form, setForm] = useState<IFormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,19 +101,47 @@ export const ApplicationFormModal = ({
         cv_id: editingApplication.cv_id,
       });
     } else {
-      setForm({ ...emptyForm, cv_id: defaultCvId });
+      setForm({
+        ...emptyForm,
+        date_applied: todayString(),
+        cv_id: defaultCvId,
+        ...(draft && { ...draft, status: "" }),
+      });
     }
     setError(null);
-  }, [editingApplication, open, defaultCvId]);
+  }, [editingApplication, draft, open, defaultCvId]);
 
   const set =
     (field: keyof CreateApplicationPayload) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
+  const isDraft = !editingApplication && !!draft;
+
+  const changeStatus = (status: ApplicationStatus) =>
+    setForm((p) => {
+      let followUp = p.follow_up_date;
+      if (!followUp && FOLLOW_UP_STATUSES.includes(status)) {
+        followUp = addDaysString(DEFAULT_FOLLOW_UP_DAYS);
+      } else if (
+        // Undo the automatic date if the user changes their mind in a draft.
+        isDraft &&
+        status === "Applied" &&
+        followUp === addDaysString(DEFAULT_FOLLOW_UP_DAYS)
+      ) {
+        followUp = "";
+      }
+      return { ...p, status, follow_up_date: followUp };
+    });
+
   const handleSubmit = async () => {
     if (!form.company_name.trim() || !form.job_title.trim()) {
       setError("Company name and job title are required.");
+      return;
+    }
+    const { status } = form;
+    if (!status) {
+      setError(t("Dashboard.ApplicationsTab.pasteJob.chooseStatus"));
       return;
     }
     setSubmitting(true);
@@ -107,6 +149,7 @@ export const ApplicationFormModal = ({
     try {
       await onSubmit({
         ...form,
+        status,
         job_link: form.job_link || null,
         linkedin_link: form.linkedin_link || null,
         notes: form.notes || null,
@@ -138,6 +181,11 @@ export const ApplicationFormModal = ({
       </DialogTitle>
       <DialogContent>
         <Box display="flex" flexDirection="column" gap={2} pt={1}>
+          {isDraft && (
+            <Alert severity="info">
+              {t("Dashboard.ApplicationsTab.pasteJob.review")}
+            </Alert>
+          )}
           <TextField
             label={t(
               "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.companyName",
@@ -154,31 +202,49 @@ export const ApplicationFormModal = ({
             onChange={set("job_title")}
             fullWidth
           />
-          <TextField
-            select
-            label={t(
-              "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.status",
-            )}
-            value={form.status}
-            fullWidth
-            onChange={(e) => {
-              const status = e.target.value as ApplicationStatus;
-              setForm((p) => ({
-                ...p,
-                status,
-                follow_up_date:
-                  !p.follow_up_date && FOLLOW_UP_STATUSES.includes(status)
-                    ? addDaysString(DEFAULT_FOLLOW_UP_DAYS)
-                    : p.follow_up_date,
-              }));
-            }}
-          >
-            {APPLICATION_STATUSES.map((s) => (
-              <MenuItem key={s} value={s}>
-                {s}
-              </MenuItem>
-            ))}
-          </TextField>
+          {isDraft ? (
+            <Box>
+              <Typography variant="body2" color="text.secondary" mb={0.5}>
+                {t("Dashboard.ApplicationsTab.pasteJob.chooseStatus")}
+              </Typography>
+              <ToggleButtonGroup
+                exclusive
+                fullWidth
+                color="primary"
+                value={form.status}
+                aria-label={t("Dashboard.ApplicationsTab.status")}
+                onChange={(_, status: ApplicationStatus | null) => {
+                  if (status) changeStatus(status);
+                }}
+              >
+                {DRAFT_STATUSES.map((s) => (
+                  <ToggleButton key={s} value={s}>
+                    {t(
+                      `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[s]}`,
+                    )}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </Box>
+          ) : (
+            <TextField
+              select
+              label={t(
+                "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.status",
+              )}
+              value={form.status}
+              fullWidth
+              onChange={(e) =>
+                changeStatus(e.target.value as ApplicationStatus)
+              }
+            >
+              {APPLICATION_STATUSES.map((s) => (
+                <MenuItem key={s} value={s}>
+                  {s}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             label={t(
               "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.dateApplied",
@@ -188,6 +254,11 @@ export const ApplicationFormModal = ({
             onChange={set("date_applied")}
             fullWidth
             InputLabelProps={{ shrink: true }}
+            helperText={
+              isDraft
+                ? t("Dashboard.ApplicationsTab.pasteJob.dateHelper")
+                : undefined
+            }
           />
           <TextField
             label={t(
@@ -199,7 +270,7 @@ export const ApplicationFormModal = ({
             fullWidth
             InputLabelProps={{ shrink: true }}
             helperText={
-              FOLLOW_UP_STATUSES.includes(form.status)
+              form.status && FOLLOW_UP_STATUSES.includes(form.status)
                 ? t(
                     "Dashboard.ApplicationsTab.AddDeleteApplicationDialog.followUpHelper",
                   )
