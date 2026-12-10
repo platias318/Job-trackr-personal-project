@@ -60,7 +60,7 @@ export const PasteJobBar = ({ disabled, onParsed }: IProps) => {
         size="small"
         fullWidth
         multiline
-        maxRows={6}
+        rows={3}
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={disabled || loading}
@@ -71,7 +71,13 @@ export const PasteJobBar = ({ disabled, onParsed }: IProps) => {
             ? t(`Dashboard.ApplicationsTab.pasteJob.${errorKey}`)
             : t("Dashboard.ApplicationsTab.pasteJob.helper")
         }
-        slotProps={{ htmlInput: { maxLength: MAX_DESCRIPTION_LENGTH } }}
+        // A plain textarea keeps its size when the user drags it; MUI's
+        // auto-growing textarea would reset the height on every keystroke.
+        slotProps={{
+          input: { inputComponent: "textarea" },
+          htmlInput: { maxLength: MAX_DESCRIPTION_LENGTH },
+        }}
+        sx={pasteJobBarStyles.input}
       />
       <Button
         variant="outlined"
