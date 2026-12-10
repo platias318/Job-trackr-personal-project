@@ -45,9 +45,15 @@ interface IProps {
   applications: Application[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
+  onDelete: (app: Application) => void;
 }
 
-export const KanbanBoard = ({ applications, onEdit, onMove }: IProps) => {
+export const KanbanBoard = ({
+  applications,
+  onEdit,
+  onMove,
+  onDelete,
+}: IProps) => {
   const [activeId, setActiveId] = useState<number | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
@@ -107,6 +113,7 @@ export const KanbanBoard = ({ applications, onEdit, onMove }: IProps) => {
             applications={groups[status]}
             onEdit={onEdit}
             onMove={onMove}
+            onDelete={onDelete}
           />
         ))}
       </Box>

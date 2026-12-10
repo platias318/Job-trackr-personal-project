@@ -11,7 +11,9 @@ interface IKanbanCardStyles {
   company: SystemStyleObject<Theme>;
   title: SystemStyleObject<Theme>;
   meta: SystemStyleObject<Theme>;
+  actions: SystemStyleObject<Theme>;
   menuButton: SystemStyleObject<Theme>;
+  deleteButton: SystemStyleObject<Theme>;
 }
 
 export const kanbanCardStyles: IKanbanCardStyles = {
@@ -34,7 +36,8 @@ export const kanbanCardStyles: IKanbanCardStyles = {
   },
   action: {
     p: 1.25,
-    pr: 4,
+    // Room for the move and delete buttons in the top-right corner.
+    pr: 8,
     display: "flex",
     flexDirection: "column",
     alignItems: "stretch",
@@ -62,11 +65,21 @@ export const kanbanCardStyles: IKanbanCardStyles = {
     minWidth: 0,
     mt: 0.25,
   },
-  menuButton: {
+  actions: {
     position: "absolute",
     top: 2,
     right: 2,
     zIndex: 1,
+    display: "flex",
+    alignItems: "center",
+  },
+  menuButton: {
     color: "text.disabled",
+  },
+  deleteButton: {
+    color: "error.main",
+    "&:hover": {
+      color: "error.dark",
+    },
   },
 };
