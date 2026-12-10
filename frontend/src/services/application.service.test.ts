@@ -12,7 +12,10 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/services/api", () => ({ default: api }));
 
-import { applicationService } from "./application.service";
+import {
+  applicationService,
+  ParseDescriptionError,
+} from "./application.service";
 
 const apiError = (status: number, data?: unknown) =>
   new AxiosError("Request failed", "ERR_BAD_REQUEST", undefined, undefined, {
@@ -140,6 +143,48 @@ describe("update", () => {
     await expect(applicationService.update(5, {})).rejects.toThrow(
       "Failed to update application",
     );
+  });
+});
+
+describe("parseDescription", () => {
+  it("posts the text and returns the draft", async () => {
+    const draft = { company_name: "Acme", job_title: "Dev", notes: "" };
+    api.post.mockResolvedValue({ data: { draft } });
+
+    await expect(applicationService.parseDescription("advert")).resolves.toBe(
+      draft,
+    );
+    expect(api.post).toHaveBeenCalledWith(
+      "/api/applications/parse-description",
+      { description: "advert" },
+    );
+  });
+
+  it.each([
+    ["the per-user limit", "rate_limited"],
+    ["the AI provider's limit", "ai_busy"],
+  ])("keeps %s distinguishable", async (_, code) => {
+    api.post.mockRejectedValue(apiError(429, { error: "nope", code }));
+
+    const err = await applicationService
+      .parseDescription("advert")
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ParseDescriptionError);
+    expect((err as ParseDescriptionError).reason).toBe(code);
+  });
+
+  it("does not invent a reason for other failures", async () => {
+    api.post.mockRejectedValue(
+      apiError(502, { error: "Could not read the job description" }),
+    );
+
+    const err = await applicationService
+      .parseDescription("advert")
+      .catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(ParseDescriptionError);
+    expect((err as ParseDescriptionError).reason).toBeNull();
   });
 });
 
