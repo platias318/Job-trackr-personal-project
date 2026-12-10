@@ -8,11 +8,11 @@ import { DashboardPageContent } from "../Dashboard/components/DashboardPageConte
 import { dashboardPageStyles } from "./DashboardPage.styles";
 
 export const DashboardPage = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return (
     <Box sx={dashboardPageStyles.root}>
-      <Navbar name={user?.name} onLogout={logout} />
+      <Navbar />
       <Box flex={1}>
         <DashboardPageContent name={user?.name} email={user?.email} />
       </Box>

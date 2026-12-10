@@ -6,9 +6,6 @@ interface INavbarStyles {
   brand: SxProps<Theme>;
   brandText: SxProps<Theme>;
   rightSlot: SxProps<Theme>;
-  languageButton: SxProps<Theme>;
-  userName: SxProps<Theme>;
-  logoutButton: SxProps<Theme>;
 }
 
 export const navbarStyles: INavbarStyles = {
@@ -50,40 +47,14 @@ export const navbarStyles: INavbarStyles = {
   brandText: {
     color: "text.primary",
     fontSize: { xs: "1rem", sm: "1.25rem" },
+    whiteSpace: "nowrap",
   },
   rightSlot: {
     display: "flex",
     alignItems: "center",
-    gap: 1.5,
-    flexWrap: { xs: "wrap", sm: "nowrap" },
     justifyContent: "flex-end",
-  },
-  languageButton: {
-    color: "text.primary",
-    padding: "4px 6px",
-    minWidth: 36,
-    fontSize: "0.9rem",
-    textTransform: "none",
-    backgroundColor: "transparent",
-    "&:hover": {
-      background: "transparent",
-      textDecoration: "underline",
-    },
-  },
-  userName: {
-    display: { xs: "none", sm: "block" },
-    color: "text.primary",
-    fontSize: "0.95rem",
-    fontWeight: "bold",
-  },
-  logoutButton: {
-    color: "text.primary",
-    padding: 0,
-    fontSize: "0.9rem",
-    textTransform: "none",
-    "&:hover": {
-      color: "text.primary",
-      background: "transparent",
-    },
+    gap: 1,
+    minWidth: 0,
+    ml: 1,
   },
 };
