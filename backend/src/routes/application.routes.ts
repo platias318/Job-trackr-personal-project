@@ -11,17 +11,37 @@ import {
 } from "../services/application.service.js";
 import { getEventsByUser } from "../services/applicationEvent.service.js";
 import {
+  ExtractionBusyError,
+  extractJobDraft,
+} from "../services/jobExtraction.service.js";
+import {
   CreateApplicationPayload,
+  ParseFailureCode,
   UpdateApplicationPayload,
 } from "../types/application.types.js";
 import { User } from "../types/user.types.js";
 import { parseId } from "../utils/parseId.js";
+import { createRateLimiter } from "../utils/rateLimit.js";
 import {
   validateCreateApplication,
   validateUpdateApplication,
 } from "../utils/validateApplication.js";
+import { validateDescription } from "../utils/validateDescription.js";
 
 const router = Router();
+
+// The free AI quota is shared by everyone, so one user cannot use it all up.
+const allowParse = createRateLimiter(5, 60_000);
+
+// Our own per-user cap and the AI provider's quota are both 429, but they mean
+// different things to the user, so the response names the one that was hit.
+const tooManyRequests = (
+  res: Response,
+  code: ParseFailureCode,
+  error: string,
+): void => {
+  res.status(429).json({ error, code });
+};
 
 router.use(isAuthenticated); //Need to be authenticated to reach all these endpoints below
 
@@ -77,6 +97,42 @@ router.post("/", async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({ error: "Failed to create application" });
   }
 });
+
+// Reads a pasted job description into form values. Saves nothing.
+router.post(
+  "/parse-description",
+  async (req: Request, res: Response): Promise<void> => {
+    const user = req.user as User;
+    const { description } = (req.body ?? {}) as { description?: unknown };
+
+    const error = validateDescription(description);
+    if (error) {
+      res.status(400).json({ error });
+      return;
+    }
+
+    if (!allowParse(user.id)) {
+      tooManyRequests(
+        res,
+        "rate_limited",
+        "Too many requests, wait a minute",
+      );
+      return;
+    }
+
+    try {
+      const draft = await extractJobDraft((description as string).trim());
+      res.json({ draft });
+    } catch (err) {
+      if (err instanceof ExtractionBusyError) {
+        tooManyRequests(res, "ai_busy", err.message);
+        return;
+      }
+      console.error("Job description parsing failed:", err);
+      res.status(502).json({ error: "Could not read the job description" });
+    }
+  },
+);
 
 router.put("/:id", async (req: Request, res: Response): Promise<void> => {
   const user = req.user as User;

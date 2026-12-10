@@ -174,6 +174,11 @@ All endpoints return JSON. Errors have the shape `{ "error": "message" }`. Endpo
 | PUT    | `/:id` | Partial update → `{ application }`. `404` if not found / not yours                      |
 | DELETE | `/:id` | Delete → `{ message }`. `404` if not found / not yours                                  |
 | GET    | `/events` | Every status change of the user's applications, oldest first → `{ events }`          |
+| POST   | `/parse-description` | `{ description }` (50–15,000 characters) → `{ draft }`. Saves nothing. `400`, `429`, `502` |
+
+A `429` from `/parse-description` carries `code`: `rate_limited` (the user has used up their five
+requests for this minute) or `ai_busy` (the AI provider is at its own limit). The two need
+different wording in the UI, so they are kept apart instead of merged into one error.
 
 Each event is `{ id, application_id, user_id, from_status, to_status, event_type, inferred, created_at }`.
 `from_status` is `null` for the event written when an application is created. `event_type` is
@@ -251,6 +256,7 @@ Create body:
 
 ## Deployment and CI
 
+- `GROQ_API_KEY` is needed for `/parse-description` (free key from console.groq.com). `GROQ_MODEL` optionally overrides the default `openai/gpt-oss-20b`.
 - Deployed as its own Vercel project; the frontend proxies `/api/*` to it with a Vercel rewrite.
 - **CI** (`.github/workflows/ci.yml`) installs and builds both frontend and backend on every push and pull request to `master`.
 - **Security audit** (`.github/workflows/security-audit.yml`) runs `npm audit --audit-level=high` for both projects when dependencies change and every Monday at 08:00 UTC.
