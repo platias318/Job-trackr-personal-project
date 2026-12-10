@@ -9,31 +9,17 @@ import { StatsTab } from "./StatsTab/StatsTab";
 
 interface IProps {
   name?: string;
-  email?: string;
 }
 
-export const DashboardPageContent = ({ name, email }: IProps) => {
+export const DashboardPageContent = ({ name }: IProps) => {
   const { t } = useTranslation();
 
   const [tab, setTab] = useState(0);
 
   return (
     <Container maxWidth="lg" sx={dashboardPageStyles.container}>
-      <Typography
-        variant="h4"
-        fontWeight={700}
-        gutterBottom
-        sx={dashboardPageStyles.welcome}
-      >
+      <Typography variant="h4" fontWeight={700} sx={dashboardPageStyles.welcome}>
         {t("Dashboard.welcome")}, {name}!
-      </Typography>
-      <Typography
-        variant="body1"
-        color="text.secondary"
-        mb={4}
-        sx={dashboardPageStyles.email}
-      >
-        {t("Dashboard.email")}: {email}
       </Typography>
 
       <Box sx={dashboardPageStyles.tabs}>
