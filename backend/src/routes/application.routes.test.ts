@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   updateApplication: vi.fn(),
   deleteApplication: vi.fn(),
   getEventsByUser: vi.fn(),
+  extractJobDraft: vi.fn(),
 }));
 
 vi.mock("../config/db.js", () => ({
@@ -34,10 +35,18 @@ vi.mock("../services/applicationEvent.service.js", () => ({
   getEventsByUser: mocks.getEventsByUser,
 }));
 
+vi.mock("../services/jobExtraction.service.js", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../services/jobExtraction.service.js")
+  >()),
+  extractJobDraft: mocks.extractJobDraft,
+}));
+
 import {
   ApplicationLimitError,
   InvalidCVError,
 } from "../services/application.service.js";
+import { ExtractionBusyError } from "../services/jobExtraction.service.js";
 import router from "./application.routes.js";
 
 const app = createTestApp("/api/applications", router);
@@ -381,5 +390,91 @@ describe("DELETE /api/applications/:id", () => {
 
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: "Failed to delete application" });
+  });
+});
+
+describe("POST /api/applications/parse-description", () => {
+  const url = "/api/applications/parse-description";
+  const description = "Junior developer wanted at Acme in Athens. ".repeat(3);
+
+  it("requires a session", async () => {
+    const res = await request(app).post(url).send({ description });
+
+    expect(res.status).toBe(401);
+    expect(mocks.extractJobDraft).not.toHaveBeenCalled();
+  });
+
+  it("rejects text that is too short", async () => {
+    const res = await request(app)
+      .post(url)
+      .set(authed())
+      .send({ description: "dev" });
+
+    expect(res.status).toBe(400);
+    expect(mocks.extractJobDraft).not.toHaveBeenCalled();
+  });
+
+  it("returns a draft without saving anything", async () => {
+    const draft = { company_name: "Acme", job_title: "Dev", notes: "" };
+    mocks.extractJobDraft.mockResolvedValue(draft);
+
+    const res = await request(app)
+      .post(url)
+      .set(authed())
+      .send({ description });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ draft });
+    expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it("returns 502 when the AI call fails", async () => {
+    mocks.extractJobDraft.mockRejectedValue(new Error("boom"));
+
+    const res = await request(app)
+      .post(url)
+      .set(authed())
+      .send({ description });
+
+    expect(res.status).toBe(502);
+  });
+
+  it("says the AI provider is at its limit", async () => {
+    mocks.extractJobDraft.mockRejectedValue(new ExtractionBusyError());
+
+    const res = await request(app)
+      .post(url)
+      .set(authed())
+      .send({ description });
+
+    expect(res.status).toBe(429);
+    expect(res.body.code).toBe("ai_busy");
+  });
+
+  it("says the user hit their own per-minute limit", async () => {
+    // A user id the other tests have not used starts with a fresh window.
+    mocks.poolQuery.mockResolvedValue({ rows: [{ ...TEST_USER, id: 999 }] });
+    mocks.extractJobDraft.mockResolvedValue({
+      company_name: "",
+      job_title: "",
+      notes: "",
+    });
+
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const res = await request(app)
+        .post(url)
+        .set(authed())
+        .send({ description });
+      statuses.push(res.status);
+      if (res.status === 429) {
+        expect(res.body).toEqual({
+          error: "Too many requests, wait a minute",
+          code: "rate_limited",
+        });
+      }
+    }
+
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 });
