@@ -1,5 +1,6 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
 import { useDraggable } from "@dnd-kit/core";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import {
   Box,
@@ -8,6 +9,7 @@ import {
   IconButton,
   Menu,
   MenuItem,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
@@ -29,6 +31,7 @@ interface ICardViewProps {
   app: Application;
   onEdit?: (app: Application) => void;
   onMove?: (id: number, status: ApplicationStatus) => void;
+  onDelete?: (app: Application) => void;
   rootRef?: (element: HTMLElement | null) => void;
   listeners?: DraggableSyntheticListeners;
   isDragging?: boolean;
@@ -41,6 +44,7 @@ export const KanbanCardView = ({
   app,
   onEdit,
   onMove,
+  onDelete,
   rootRef,
   listeners,
   isDragging,
@@ -115,43 +119,65 @@ export const KanbanCardView = ({
         </Box>
       </CardActionArea>
 
-      {onMove && (
-        <>
-          <IconButton
-            size="small"
-            aria-label={t("Dashboard.ApplicationsTab.kanbanMoveTo")}
-            aria-haspopup="menu"
-            aria-expanded={menuAnchor ? true : undefined}
-            aria-controls={menuAnchor ? menuId : undefined}
-            // Keep a press on the button from starting a card drag on touch
-            // or with the mouse.
-            onMouseDown={(event) => event.stopPropagation()}
-            onTouchStart={(event) => event.stopPropagation()}
-            onClick={(event) => setMenuAnchor(event.currentTarget)}
-            sx={kanbanCardStyles.menuButton}
-          >
-            <MoreVertIcon fontSize="small" />
-          </IconButton>
-          <Menu
-            id={menuId}
-            anchorEl={menuAnchor}
-            open={Boolean(menuAnchor)}
-            onClose={closeMenu}
-            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-            transformOrigin={{ vertical: "top", horizontal: "right" }}
-          >
-            {APPLICATION_STATUSES.filter(
-              (status) => status !== app.status,
-            ).map((status) => (
-              <MenuItem key={status} onClick={() => handleMove(status)}>
-                {STATUS_META[status].emoji}{" "}
-                {t(
-                  `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
-                )}
-              </MenuItem>
-            ))}
-          </Menu>
-        </>
+      {(onMove || onDelete) && (
+        <Box sx={kanbanCardStyles.actions}>
+          {onMove && (
+            <>
+              <IconButton
+                size="small"
+                aria-label={t("Dashboard.ApplicationsTab.kanbanMoveTo")}
+                aria-haspopup="menu"
+                aria-expanded={menuAnchor ? true : undefined}
+                aria-controls={menuAnchor ? menuId : undefined}
+                // Keep a press on the button from starting a card drag on touch
+                // or with the mouse.
+                onMouseDown={(event) => event.stopPropagation()}
+                onTouchStart={(event) => event.stopPropagation()}
+                onClick={(event) => setMenuAnchor(event.currentTarget)}
+                sx={kanbanCardStyles.menuButton}
+              >
+                <MoreVertIcon fontSize="small" />
+              </IconButton>
+              <Menu
+                id={menuId}
+                anchorEl={menuAnchor}
+                open={Boolean(menuAnchor)}
+                onClose={closeMenu}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+              >
+                {APPLICATION_STATUSES.filter(
+                  (status) => status !== app.status,
+                ).map((status) => (
+                  <MenuItem key={status} onClick={() => handleMove(status)}>
+                    {STATUS_META[status].emoji}{" "}
+                    {t(
+                      `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
+                    )}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </>
+          )}
+          {onDelete && (
+            <Tooltip
+              title={t("Dashboard.ApplicationsTab.deleteApplication")}
+              arrow
+            >
+              <IconButton
+                size="small"
+                aria-label={t("Dashboard.ApplicationsTab.delete")}
+                // Same guard as the move button: deleting must not start a drag.
+                onMouseDown={(event) => event.stopPropagation()}
+                onTouchStart={(event) => event.stopPropagation()}
+                onClick={() => onDelete(app)}
+                sx={kanbanCardStyles.deleteButton}
+              >
+                <DeleteOutlineIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
       )}
     </Card>
   );
@@ -161,9 +187,10 @@ interface IProps {
   app: Application;
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
+  onDelete: (app: Application) => void;
 }
 
-export const KanbanCard = ({ app, onEdit, onMove }: IProps) => {
+export const KanbanCard = ({ app, onEdit, onMove, onDelete }: IProps) => {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: app.id });
 
   return (
@@ -171,6 +198,7 @@ export const KanbanCard = ({ app, onEdit, onMove }: IProps) => {
       app={app}
       onEdit={onEdit}
       onMove={onMove}
+      onDelete={onDelete}
       rootRef={setNodeRef}
       listeners={listeners}
       isDragging={isDragging}

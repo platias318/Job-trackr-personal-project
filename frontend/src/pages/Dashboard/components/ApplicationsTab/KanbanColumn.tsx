@@ -17,6 +17,7 @@ interface IProps {
   applications: Application[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
+  onDelete: (app: Application) => void;
 }
 
 export const KanbanColumn = ({
@@ -24,6 +25,7 @@ export const KanbanColumn = ({
   applications,
   onEdit,
   onMove,
+  onDelete,
 }: IProps) => {
   const { t } = useTranslation();
   const { setNodeRef, isOver } = useDroppable({ id: status });
@@ -75,6 +77,7 @@ export const KanbanColumn = ({
               app={app}
               onEdit={onEdit}
               onMove={onMove}
+              onDelete={onDelete}
             />
           ))
         )}

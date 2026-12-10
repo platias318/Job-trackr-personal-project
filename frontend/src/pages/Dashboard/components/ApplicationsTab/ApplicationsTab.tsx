@@ -243,6 +243,7 @@ export const ApplicationsTab = () => {
             applications={visibleApplications}
             onEdit={handleEdit}
             onMove={handleMove}
+            onDelete={setDeletingApp}
           />
         ))}
 
