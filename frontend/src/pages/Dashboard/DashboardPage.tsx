@@ -14,7 +14,7 @@ export const DashboardPage = () => {
     <Box sx={dashboardPageStyles.root}>
       <Navbar />
       <Box flex={1}>
-        <DashboardPageContent name={user?.name} email={user?.email} />
+        <DashboardPageContent name={user?.name} />
       </Box>
       <Footer />
     </Box>

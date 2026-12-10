@@ -7,7 +7,6 @@ interface IDashboardPageStyles {
   section: SxProps<Theme>;
   tabs: SxProps<Theme>;
   welcome: SxProps<Theme>;
-  email: SxProps<Theme>;
 }
 
 export const dashboardPageStyles: IDashboardPageStyles = {
@@ -36,8 +35,6 @@ export const dashboardPageStyles: IDashboardPageStyles = {
   welcome: {
     fontSize: { xs: "1.5rem", sm: "2.125rem" },
     overflowWrap: "anywhere",
-  },
-  email: {
-    overflowWrap: "anywhere",
+    mb: 4,
   },
 };
