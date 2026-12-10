@@ -19,10 +19,13 @@
       "invalidOrExpiredCode": "Μη έγκυρος ή ληξοπρόθεσμος κωδικός. Δοκιμάστε ξανά."
     }
   },
-  "Navigation": {
-    "logout": "Αποσύνδεση",
-    "lightMode": "Φωτεινή λειτουργία",
-    "darkMode": "Σκοτεινή λειτουργία"
+  "Account": {
+    "label": "Μενού",
+    "loggedOutLabel": "Ρυθμίσεις",
+    "appearance": "Εμφάνιση",
+    "darkMode": "Σκοτεινή λειτουργία",
+    "language": "Γλώσσα",
+    "logout": "Αποσύνδεση"
   },
   "Footer": {
     "privacyPolicy": "Πολιτική",

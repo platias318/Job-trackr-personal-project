@@ -19,10 +19,13 @@
       "invalidOrExpiredCode": "Invalid or expired code. Please try again."
     }
   },
-  "Navigation": {
-    "logout": "Logout",
-    "lightMode": "Light mode",
-    "darkMode": "Dark mode"
+  "Account": {
+    "label": "Account menu",
+    "loggedOutLabel": "Settings",
+    "appearance": "Appearance",
+    "darkMode": "Dark mode",
+    "language": "Language",
+    "logout": "Logout"
   },
   "Footer": {
     "privacyPolicy": "Privacy Policy",
