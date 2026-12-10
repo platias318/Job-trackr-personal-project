@@ -238,7 +238,7 @@
       "passwordsTitle": "Passwords",
       "passwordsBody": "We do not save any passwords whatsoever, eveyrthing happens with either google sign in or one time passwords via email.",
       "howWeUseInformationTitle": "How We Use Your Information",
-      "howWeUseInformationBody": "Your data is used solely to provide and improve your experience. We do not sell or share your data with third parties.",
+      "howWeUseInformationBody": "Your data is used solely to provide and improve your experience. We do not sell or share your data with third parties. Job descriptions you paste to auto-fill a form are sent to our AI provider, Groq, only to read the details.",
       "cookiesTitle": "Cookies",
       "cookiesBody": "Job Trackr uses a single essential cookie to keep you signed in, and your browser's local storage to remember your theme, language and cookie choice. We do not use advertising or tracking cookies.",
       "dataSecurityTitle": "Data Security",
