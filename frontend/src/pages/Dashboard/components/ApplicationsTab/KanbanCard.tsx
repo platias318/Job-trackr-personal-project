@@ -17,18 +17,20 @@ import { useTranslation } from "react-i18next";
 
 import {
   type Application,
-  APPLICATION_STATUSES,
   type ApplicationStatus,
   STATUS_META,
   STATUS_TRANSLATION_KEYS,
+  type StatusLayoutEntry,
 } from "@/types/application.types";
 import { DRAG_ACTIVATION_DISTANCE } from "@/utils/kanban";
+import { statusLayoutView } from "@/utils/statusLayout";
 
 import { FollowUpBadge } from "./FollowUpBadge";
 import { kanbanCardStyles } from "./KanbanCard.styles";
 
 interface ICardViewProps {
   app: Application;
+  statusLayout?: StatusLayoutEntry[];
   onEdit?: (app: Application) => void;
   onMove?: (id: number, status: ApplicationStatus) => void;
   onDelete?: (app: Application) => void;
@@ -42,6 +44,7 @@ interface ICardViewProps {
 // move menu is wanted, so the drag setup lives in KanbanCard below.
 export const KanbanCardView = ({
   app,
+  statusLayout,
   onEdit,
   onMove,
   onDelete,
@@ -54,6 +57,10 @@ export const KanbanCardView = ({
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuId = `move-to-menu-${app.id}`;
+
+  // The quick-move menu follows the user's column order and marks statuses
+  // they have hidden, but still lets them move a card into one.
+  const { statusOrder, hiddenStatuses } = statusLayoutView(statusLayout);
 
   const handlePointerDownCapture = (event: PointerEvent<HTMLDivElement>) => {
     pointerStart.current = { x: event.clientX, y: event.clientY };
@@ -146,16 +153,18 @@ export const KanbanCardView = ({
                 anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                 transformOrigin={{ vertical: "top", horizontal: "right" }}
               >
-                {APPLICATION_STATUSES.filter(
-                  (status) => status !== app.status,
-                ).map((status) => (
-                  <MenuItem key={status} onClick={() => handleMove(status)}>
-                    {STATUS_META[status].emoji}{" "}
-                    {t(
-                      `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
-                    )}
-                  </MenuItem>
-                ))}
+                {statusOrder
+                  .filter((status) => status !== app.status)
+                  .map((status) => (
+                    <MenuItem key={status} onClick={() => handleMove(status)}>
+                      {STATUS_META[status].emoji}{" "}
+                      {t(
+                        `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
+                      )}
+                      {hiddenStatuses.has(status) &&
+                        ` ${t("Dashboard.ApplicationsTab.columnsHiddenSuffix")}`}
+                    </MenuItem>
+                  ))}
               </Menu>
             </>
           )}
@@ -185,17 +194,25 @@ export const KanbanCardView = ({
 
 interface IProps {
   app: Application;
+  statusLayout: StatusLayoutEntry[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
   onDelete: (app: Application) => void;
 }
 
-export const KanbanCard = ({ app, onEdit, onMove, onDelete }: IProps) => {
+export const KanbanCard = ({
+  app,
+  statusLayout,
+  onEdit,
+  onMove,
+  onDelete,
+}: IProps) => {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: app.id });
 
   return (
     <KanbanCardView
       app={app}
+      statusLayout={statusLayout}
       onEdit={onEdit}
       onMove={onMove}
       onDelete={onDelete}

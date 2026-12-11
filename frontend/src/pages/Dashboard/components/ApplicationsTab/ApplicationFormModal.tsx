@@ -20,11 +20,11 @@ import { useTranslation } from "react-i18next";
 
 import {
   type Application,
-  APPLICATION_STATUSES,
   type ApplicationStatus,
   type CreateApplicationPayload,
   type JobDraft,
   STATUS_TRANSLATION_KEYS,
+  type StatusLayoutEntry,
 } from "@/types/application.types";
 import type { CV } from "@/types/cv.types";
 import { cvDisplayName } from "@/utils/cv";
@@ -35,6 +35,7 @@ import {
   FOLLOW_UP_STATUSES,
   todayString,
 } from "@/utils/followUp";
+import { statusLayoutView } from "@/utils/statusLayout";
 
 interface IProps {
   open: boolean;
@@ -43,6 +44,7 @@ interface IProps {
   editingApplication?: Application | null;
   cvs: CV[];
   draft?: JobDraft | null;
+  statusLayout?: StatusLayoutEntry[];
 }
 
 // A pre-filled form starts with no status: only the user knows how far along
@@ -72,10 +74,15 @@ export const ApplicationFormModal = ({
   editingApplication,
   cvs,
   draft,
+  statusLayout,
 }: IProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
+
+  // The form lists every status, in the user's order; hidden ones stay
+  // selectable but are marked so the choice is an informed one.
+  const { statusOrder, hiddenStatuses } = statusLayoutView(statusLayout);
 
   const [form, setForm] = useState<IFormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
@@ -238,9 +245,11 @@ export const ApplicationFormModal = ({
                 changeStatus(e.target.value as ApplicationStatus)
               }
             >
-              {APPLICATION_STATUSES.map((s) => (
+              {statusOrder.map((s) => (
                 <MenuItem key={s} value={s}>
                   {s}
+                  {hiddenStatuses.has(s) &&
+                    ` ${t("Dashboard.ApplicationsTab.columnsHiddenSuffix")}`}
                 </MenuItem>
               ))}
             </TextField>

@@ -1,17 +1,43 @@
 export const MAX_APPLICATIONS = 20;
 
+// Canonical pipeline order. Keep in sync with the frontend copy.
 export const APPLICATION_STATUSES = [
   "Applied",
-  "Interview",
+  "Online Assessment",
+  "Phone Screen",
   "Technical Test",
+  "Interview",
+  "Final Interview",
+  "Offer",
+  "Negotiation",
+  "Accepted",
+  "Rejected",
+  "Ghosted",
+  "Declined",
+  "Withdrawn",
+] as const;
+
+export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+// The statuses that predate the expanded list; the first-time board shows
+// only these. Keep in sync with the frontend copy.
+export const DEFAULT_VISIBLE_STATUSES: ApplicationStatus[] = [
+  "Applied",
+  "Technical Test",
+  "Interview",
   "Offer",
   "Accepted",
   "Rejected",
   "Ghosted",
   "Withdrawn",
-] as const;
+];
 
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+// One entry per status in the user's preferred order. Hidden statuses keep
+// their position so re-showing one restores the user's arrangement.
+export interface StatusLayoutEntry {
+  status: ApplicationStatus;
+  visible: boolean;
+}
 
 export interface Application {
   id: number;

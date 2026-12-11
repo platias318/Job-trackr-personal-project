@@ -1,17 +1,18 @@
-import type { Application, ApplicationStatus } from "@/types/application.types";
+import {
+  type Application,
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+  STATUS_TRAITS,
+} from "@/types/application.types";
 
-export const OPEN_STATUSES: ApplicationStatus[] = [
-  "Applied",
-  "Interview",
-  "Technical Test",
-  "Offer",
-];
+export const OPEN_STATUSES: ApplicationStatus[] = APPLICATION_STATUSES.filter(
+  (status) => STATUS_TRAITS[status].open,
+);
 
-// Moving an application into one of these statessuggests picking a follow-up date.
-export const FOLLOW_UP_STATUSES: ApplicationStatus[] = [
-  "Interview",
-  "Technical Test",
-];
+// Moving an application into one of these statuses suggests picking a
+// follow-up date.
+export const FOLLOW_UP_STATUSES: ApplicationStatus[] =
+  APPLICATION_STATUSES.filter((status) => STATUS_TRAITS[status].followUp);
 
 export const DEFAULT_FOLLOW_UP_DAYS = 7;
 

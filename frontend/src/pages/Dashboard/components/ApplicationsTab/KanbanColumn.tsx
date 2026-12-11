@@ -7,6 +7,7 @@ import {
   type ApplicationStatus,
   STATUS_META,
   STATUS_TRANSLATION_KEYS,
+  type StatusLayoutEntry,
 } from "@/types/application.types";
 
 import { KanbanCard } from "./KanbanCard";
@@ -15,6 +16,7 @@ import { kanbanColumnStyles } from "./KanbanColumn.styles";
 interface IProps {
   status: ApplicationStatus;
   applications: Application[];
+  statusLayout: StatusLayoutEntry[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
   onDelete: (app: Application) => void;
@@ -23,6 +25,7 @@ interface IProps {
 export const KanbanColumn = ({
   status,
   applications,
+  statusLayout,
   onEdit,
   onMove,
   onDelete,
@@ -75,6 +78,7 @@ export const KanbanColumn = ({
             <KanbanCard
               key={app.id}
               app={app}
+              statusLayout={statusLayout}
               onEdit={onEdit}
               onMove={onMove}
               onDelete={onDelete}

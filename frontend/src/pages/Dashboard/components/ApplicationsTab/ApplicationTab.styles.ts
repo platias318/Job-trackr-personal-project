@@ -6,6 +6,7 @@ interface IApplicationTabStyles {
   emptyBox: SxProps<Theme>;
   noResultsBox: SxProps<Theme>;
   skeletonStack: SxProps<Theme>;
+  hiddenNotice: SxProps<Theme>;
 }
 export const applicationsTabStyles: IApplicationTabStyles = {
   header: {
@@ -33,5 +34,17 @@ export const applicationsTabStyles: IApplicationTabStyles = {
     display: "flex",
     flexDirection: "column",
     gap: 1,
+  },
+  hiddenNotice: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 1,
+    mb: 2,
+    px: 1.5,
+    py: 0.5,
+    borderRadius: 2,
+    backgroundColor: "action.hover",
   },
 };

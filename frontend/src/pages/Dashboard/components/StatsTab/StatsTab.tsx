@@ -188,33 +188,35 @@ export const StatsTab = () => {
               ? t("Dashboard.stats.nowHint")
               : t("Dashboard.stats.reachedHint")}
           </Typography>
-          {APPLICATION_STATUSES.map((status) => {
-            const count = byStatus[status];
-            const label = t(
-              `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
-            );
-            return (
-              <Box key={status} sx={statsTabStyles.barRow}>
-                <Typography sx={statsTabStyles.barLabel}>
-                  {STATUS_META[status].emoji} {label}
-                </Typography>
-                <Box
-                  sx={statsTabStyles.barTrack}
-                  role="img"
-                  aria-label={`${label}: ${count}`}
-                >
+          <Box sx={statsTabStyles.barList}>
+            {APPLICATION_STATUSES.map((status) => {
+              const count = byStatus[status];
+              const label = t(
+                `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[status]}`,
+              );
+              return (
+                <Box key={status} sx={statsTabStyles.barRow}>
+                  <Typography sx={statsTabStyles.barLabel}>
+                    {STATUS_META[status].emoji} {label}
+                  </Typography>
                   <Box
-                    sx={{
-                      ...statsTabStyles.barFill,
-                      width: `${(count / maxStatus) * 100}%`,
-                      backgroundColor: STATUS_META[status].color,
-                    }}
-                  />
+                    sx={statsTabStyles.barTrack}
+                    role="img"
+                    aria-label={`${label}: ${count}`}
+                  >
+                    <Box
+                      sx={{
+                        ...statsTabStyles.barFill,
+                        width: `${(count / maxStatus) * 100}%`,
+                        backgroundColor: STATUS_META[status].color,
+                      }}
+                    />
+                  </Box>
+                  <Typography sx={statsTabStyles.barCount}>{count}</Typography>
                 </Box>
-                <Typography sx={statsTabStyles.barCount}>{count}</Typography>
-              </Box>
-            );
-          })}
+              );
+            })}
+          </Box>
         </Box>
 
         <StatusOverTimePanel buckets={months} />

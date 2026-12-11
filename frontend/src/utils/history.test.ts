@@ -235,7 +235,7 @@ describe("countByStatus", () => {
     const counts = countByStatus([], 90, TODAY);
 
     expect(Object.values(counts).every((n) => n === 0)).toBe(true);
-    expect(Object.keys(counts)).toHaveLength(8);
+    expect(Object.keys(counts)).toHaveLength(13);
   });
 });
 

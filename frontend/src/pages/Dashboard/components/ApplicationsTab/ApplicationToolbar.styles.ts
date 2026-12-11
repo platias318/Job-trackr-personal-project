@@ -23,5 +23,9 @@ export const applicationToolbarStyles: IApplicationToolbarStyles = {
   },
   viewToggle: {
     ml: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: 1,
+    flexWrap: "wrap",
   },
 };

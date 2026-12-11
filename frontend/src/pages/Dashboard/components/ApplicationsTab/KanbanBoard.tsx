@@ -16,8 +16,8 @@ import { useMemo, useRef, useState } from "react";
 
 import {
   type Application,
-  APPLICATION_STATUSES,
   type ApplicationStatus,
+  type StatusLayoutEntry,
 } from "@/types/application.types";
 import {
   DRAG_ACTIVATION_DISTANCE,
@@ -43,6 +43,8 @@ const SILENT_INSTRUCTIONS: ScreenReaderInstructions = { draggable: "" };
 
 interface IProps {
   applications: Application[];
+  statuses: ApplicationStatus[];
+  statusLayout: StatusLayoutEntry[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
   onDelete: (app: Application) => void;
@@ -50,6 +52,8 @@ interface IProps {
 
 export const KanbanBoard = ({
   applications,
+  statuses,
+  statusLayout,
   onEdit,
   onMove,
   onDelete,
@@ -106,11 +110,12 @@ export const KanbanBoard = ({
     >
       <KanbanScrollbar targetRef={boardRef} />
       <Box ref={boardRef} sx={kanbanBoardStyles.board}>
-        {APPLICATION_STATUSES.map((status) => (
+        {statuses.map((status) => (
           <KanbanColumn
             key={status}
             status={status}
             applications={groups[status]}
+            statusLayout={statusLayout}
             onEdit={onEdit}
             onMove={onMove}
             onDelete={onDelete}
