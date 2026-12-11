@@ -128,10 +128,10 @@ export const ApplicationsTab = () => {
   const handleSaveColumns = async (next: StatusLayoutEntry[]) => {
     try {
       await saveStatusLayout(next);
-    } catch {
+    } catch (error) {
       toast.error(t("Toasts.statusLayoutFailed"));
       // Rethrow so the dialog stays open with the user's edits intact.
-      throw new Error("Failed to save the status layout");
+      throw error;
     }
   };
 
@@ -291,7 +291,6 @@ export const ApplicationsTab = () => {
         ) : (
           <KanbanBoard
             applications={visibleApplications}
-            statuses={visibleStatuses}
             statusLayout={layout}
             onEdit={handleEdit}
             onMove={handleMove}

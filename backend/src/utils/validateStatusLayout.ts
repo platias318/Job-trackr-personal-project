@@ -1,4 +1,8 @@
-import { APPLICATION_STATUSES } from "../types/application.types.js";
+import {
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+} from "../types/application.types.js";
+import { isApplicationStatus } from "./applicationStatus.js";
 
 // A PATCH body is only accepted when every entry names a real status and at
 // least one column stays visible. Missing statuses are filled in by
@@ -7,7 +11,7 @@ export const validateStatusLayout = (value: unknown): string | null => {
   if (!Array.isArray(value)) return "Invalid status layout";
   if (value.length > APPLICATION_STATUSES.length) return "Invalid status layout";
 
-  const seen = new Set<string>();
+  const seen = new Set<ApplicationStatus>();
   let visible = 0;
 
   for (const raw of value) {
@@ -17,10 +21,7 @@ export const validateStatusLayout = (value: unknown): string | null => {
       visible?: unknown;
     };
 
-    if (
-      typeof status !== "string" ||
-      !(APPLICATION_STATUSES as readonly string[]).includes(status)
-    ) {
+    if (!isApplicationStatus(status)) {
       return "Invalid status";
     }
     if (typeof isVisible !== "boolean") return "Invalid status layout";

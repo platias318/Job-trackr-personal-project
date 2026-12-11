@@ -4,6 +4,7 @@ import {
   DEFAULT_VISIBLE_STATUSES,
   type StatusLayoutEntry,
 } from "../types/application.types.js";
+import { isApplicationStatus } from "./applicationStatus.js";
 
 export const defaultStatusLayout = (): StatusLayoutEntry[] =>
   APPLICATION_STATUSES.map((status) => ({
@@ -25,15 +26,14 @@ export const mergeStatusLayout = (stored: unknown): StatusLayoutEntry[] => {
     if (!raw || typeof raw !== "object") continue;
     const { status, visible } = raw as { status?: unknown; visible?: unknown };
     if (
-      typeof status !== "string" ||
-      !(APPLICATION_STATUSES as readonly string[]).includes(status) ||
+      !isApplicationStatus(status) ||
       typeof visible !== "boolean" ||
-      seen.has(status as ApplicationStatus)
+      seen.has(status)
     ) {
       continue;
     }
-    seen.add(status as ApplicationStatus);
-    merged.push({ status: status as ApplicationStatus, visible });
+    seen.add(status);
+    merged.push({ status, visible });
   }
 
   for (const status of APPLICATION_STATUSES) {

@@ -9,7 +9,6 @@ import { defaultStatusLayout } from "@/utils/statusLayout";
 // never renders without columns.
 export const useStatusLayout = () => {
   const [layout, setLayout] = useState<StatusLayoutEntry[]>(defaultStatusLayout);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,10 +18,7 @@ export const useStatusLayout = () => {
       .then((stored) => {
         if (!cancelled) setLayout(stored);
       })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      .catch(() => undefined);
 
     return () => {
       cancelled = true;
@@ -48,7 +44,6 @@ export const useStatusLayout = () => {
     layout,
     visibleStatuses,
     hiddenStatuses,
-    loading,
     save,
   };
 };
