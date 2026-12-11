@@ -43,7 +43,6 @@ const SILENT_INSTRUCTIONS: ScreenReaderInstructions = { draggable: "" };
 
 interface IProps {
   applications: Application[];
-  statuses: ApplicationStatus[];
   statusLayout: StatusLayoutEntry[];
   onEdit: (app: Application) => void;
   onMove: (id: number, status: ApplicationStatus) => void;
@@ -52,7 +51,6 @@ interface IProps {
 
 export const KanbanBoard = ({
   applications,
-  statuses,
   statusLayout,
   onEdit,
   onMove,
@@ -60,6 +58,14 @@ export const KanbanBoard = ({
 }: IProps) => {
   const [activeId, setActiveId] = useState<number | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
+
+  const statuses = useMemo(
+    () =>
+      statusLayout
+        .filter((entry) => entry.visible)
+        .map((entry) => entry.status),
+    [statusLayout],
+  );
 
   const sensors = useSensors(
     useSensor(TouchSensor, {
