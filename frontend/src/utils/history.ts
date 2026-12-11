@@ -3,26 +3,21 @@ import {
   APPLICATION_STATUSES,
   type ApplicationEvent,
   type ApplicationStatus,
+  STATUS_TRAITS,
 } from "@/types/application.types";
 
 import { dateOnly, daysBetween, OPEN_STATUSES, todayString } from "./followUp";
 
 // An application "responded" once it reached any of these at any point,
 // "reached interview" once it reached one of the second list, and so on.
-export const RESPONSE_STATUSES: ApplicationStatus[] = [
-  "Interview",
-  "Technical Test",
-  "Offer",
-  "Accepted",
-  "Rejected",
-];
-export const INTERVIEW_STATUSES: ApplicationStatus[] = [
-  "Interview",
-  "Technical Test",
-  "Offer",
-  "Accepted",
-];
-export const OFFER_STATUSES: ApplicationStatus[] = ["Offer", "Accepted"];
+export const RESPONSE_STATUSES: ApplicationStatus[] = APPLICATION_STATUSES.filter(
+  (status) => STATUS_TRAITS[status].responded,
+);
+export const INTERVIEW_STATUSES: ApplicationStatus[] =
+  APPLICATION_STATUSES.filter((status) => STATUS_TRAITS[status].interview);
+export const OFFER_STATUSES: ApplicationStatus[] = APPLICATION_STATUSES.filter(
+  (status) => STATUS_TRAITS[status].offer,
+);
 
 export const DEFAULT_STALE_DAYS = 21;
 

@@ -15,12 +15,14 @@ import { toast } from "react-toastify";
 import { useApplications } from "@/hooks/useApplications";
 import { useApplicationsView } from "@/hooks/useApplicationsView";
 import { useCVs } from "@/hooks/useCVs";
+import { useStatusLayout } from "@/hooks/useStatusLayout";
 import {
   type Application,
   type ApplicationStatus,
   type CreateApplicationPayload,
   type JobDraft,
   STATUS_TRANSLATION_KEYS,
+  type StatusLayoutEntry,
 } from "@/types/application.types";
 import {
   filterAndSortApplications,
@@ -38,6 +40,7 @@ import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { FollowUpAlert } from "./FollowUpAlert";
 import { KanbanBoard } from "./KanbanBoard";
 import { PasteJobBar } from "./PasteJobBar";
+import { StatusColumnsDialog } from "./StatusColumnsDialog";
 
 export const ApplicationsTab = () => {
   const { t } = useTranslation();
@@ -51,7 +54,15 @@ export const ApplicationsTab = () => {
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
   const [draft, setDraft] = useState<JobDraft | null>(null);
+  const [columnsOpen, setColumnsOpen] = useState(false);
   const { view, setView } = useApplicationsView();
+
+  const {
+    layout,
+    visibleStatuses,
+    hiddenStatuses,
+    save: saveStatusLayout,
+  } = useStatusLayout();
 
   const {
     applications,
@@ -101,10 +112,33 @@ export const ApplicationsTab = () => {
     }
   };
 
+  // Unticked statuses leave the table too, so a hidden chip can never stay
+  // selected: filtering falls back to "All" while its status is hidden.
+  const tableFilter =
+    activeFilter === "All" || visibleStatuses.includes(activeFilter)
+      ? activeFilter
+      : "All";
+
+  const visibleApps = useMemo(
+    () => applications.filter((app) => visibleStatuses.includes(app.status)),
+    [applications, visibleStatuses],
+  );
+  const hiddenAppCount = applications.length - visibleApps.length;
+
+  const handleSaveColumns = async (next: StatusLayoutEntry[]) => {
+    try {
+      await saveStatusLayout(next);
+    } catch {
+      toast.error(t("Toasts.statusLayoutFailed"));
+      // Rethrow so the dialog stays open with the user's edits intact.
+      throw new Error("Failed to save the status layout");
+    }
+  };
+
   const effectiveSort = sortForView(sort, view);
 
-  const visibleApplications = filterAndSortApplications(applications, {
-    status: view === "board" ? "All" : activeFilter,
+  const visibleApplications = filterAndSortApplications(visibleApps, {
+    status: view === "board" ? "All" : tableFilter,
     query,
     sort: effectiveSort,
   });
@@ -169,12 +203,28 @@ export const ApplicationsTab = () => {
         onQueryChange={setQuery}
         onSortChange={setSort}
         onViewChange={setView}
+        onOpenColumns={() => setColumnsOpen(true)}
       />
+
+      {hiddenStatuses.length > 0 && (
+        <Box sx={applicationsTabStyles.hiddenNotice}>
+          <Typography variant="caption" color="text.secondary">
+            {t("Dashboard.ApplicationsTab.hiddenStatusesNotice", {
+              statuses: hiddenStatuses.length,
+              applications: hiddenAppCount,
+            })}
+          </Typography>
+          <Button size="small" onClick={() => setColumnsOpen(true)}>
+            {t("Dashboard.ApplicationsTab.editColumns")}
+          </Button>
+        </Box>
+      )}
 
       {view === "table" && (
         <ApplicationFilterBar
-          activeFilter={activeFilter}
-          applications={applications}
+          activeFilter={tableFilter}
+          applications={visibleApps}
+          statuses={visibleStatuses}
           onChange={setActiveFilter}
         />
       )}
@@ -241,6 +291,8 @@ export const ApplicationsTab = () => {
         ) : (
           <KanbanBoard
             applications={visibleApplications}
+            statuses={visibleStatuses}
+            statusLayout={layout}
             onEdit={handleEdit}
             onMove={handleMove}
             onDelete={setDeletingApp}
@@ -254,6 +306,14 @@ export const ApplicationsTab = () => {
         editingApplication={editingApp}
         draft={draft}
         cvs={cvs}
+        statusLayout={layout}
+      />
+
+      <StatusColumnsDialog
+        open={columnsOpen}
+        layout={layout}
+        onClose={() => setColumnsOpen(false)}
+        onSave={handleSaveColumns}
       />
 
       <DeleteApplicationDialog

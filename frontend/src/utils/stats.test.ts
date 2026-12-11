@@ -63,12 +63,17 @@ describe("counts", () => {
     expect(stats.total).toBe(9);
     expect(stats.byStatus).toEqual({
       Applied: 2,
-      Interview: 1,
+      "Online Assessment": 0,
+      "Phone Screen": 0,
       "Technical Test": 1,
+      Interview: 1,
+      "Final Interview": 0,
       Offer: 1,
+      Negotiation: 0,
       Accepted: 1,
       Rejected: 1,
       Ghosted: 1,
+      Declined: 0,
       Withdrawn: 1,
     });
   });

@@ -10,34 +10,25 @@ import {
 
 import { applicationFilterBarStyles } from "./ApplicationFilterBar.styles";
 
-const ALL_FILTERS: (ApplicationStatus | "All")[] = [
-  "All",
-  "Applied",
-  "Interview",
-  "Technical Test",
-  "Offer",
-  "Accepted",
-  "Rejected",
-  "Ghosted",
-  "Withdrawn",
-];
-
 interface IProps {
   activeFilter: ApplicationStatus | "All";
   applications: Application[];
+  statuses: ApplicationStatus[];
   onChange: (filter: ApplicationStatus | "All") => void;
 }
 
 export const ApplicationFilterBar = ({
   activeFilter,
   applications,
+  statuses,
   onChange,
 }: IProps) => {
   const { t } = useTranslation();
+  const filters: (ApplicationStatus | "All")[] = ["All", ...statuses];
 
   return (
     <Box sx={applicationFilterBarStyles.container}>
-      {ALL_FILTERS.map((f) => {
+      {filters.map((f) => {
         const count =
           f === "All"
             ? applications.length

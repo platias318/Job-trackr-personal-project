@@ -1,5 +1,10 @@
 import type { ApplicationsView } from "@/hooks/useApplicationsView";
-import type { Application, ApplicationStatus } from "@/types/application.types";
+import {
+  type Application,
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+  STATUS_TRAITS,
+} from "@/types/application.types";
 
 import { dateOnly } from "./followUp";
 
@@ -30,16 +35,9 @@ export const sortForView = (
 ): SortOption =>
   view === "board" && STAGE_SORTS.includes(sort) ? "newest" : sort;
 
-export const STAGE_RANK: Record<ApplicationStatus, number> = {
-  Accepted: 8,
-  Offer: 7,
-  "Technical Test": 6,
-  Interview: 5,
-  Applied: 4,
-  Rejected: 3,
-  Ghosted: 2,
-  Withdrawn: 1,
-};
+export const STAGE_RANK = Object.fromEntries(
+  APPLICATION_STATUSES.map((status) => [status, STATUS_TRAITS[status].rank]),
+) as Record<ApplicationStatus, number>;
 
 // lower-case + strip accents
 const fold = (value: string): string =>

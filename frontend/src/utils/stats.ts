@@ -1,4 +1,8 @@
-import type { Application, ApplicationStatus } from "@/types/application.types";
+import {
+  type Application,
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+} from "@/types/application.types";
 import type { CV } from "@/types/cv.types";
 
 import {
@@ -7,24 +11,16 @@ import {
   OPEN_STATUSES,
   todayString,
 } from "./followUp";
+import {
+  INTERVIEW_STATUSES,
+  OFFER_STATUSES,
+  RESPONSE_STATUSES,
+} from "./history";
 
 // We only know each application's CURRENT status (no history is stored), so
 // "responded" and "reached interview" are based on where it stands today.
 // An application rejected after an interview therefore counts as "responded"
 // but not as "reached interview".
-const RESPONDED: ApplicationStatus[] = [
-  "Interview",
-  "Technical Test",
-  "Offer",
-  "Accepted",
-  "Rejected",
-];
-const REACHED_INTERVIEW: ApplicationStatus[] = [
-  "Interview",
-  "Technical Test",
-  "Offer",
-  "Accepted",
-];
 
 export interface IWeekBucket {
   weekStart: string; // YYYY-MM-DD (Monday)
@@ -72,25 +68,18 @@ export const computeStats = (
 ): IStats => {
   const total = applications.length;
 
-  const byStatus = {
-    Applied: 0,
-    Interview: 0,
-    "Technical Test": 0,
-    Offer: 0,
-    Accepted: 0,
-    Rejected: 0,
-    Ghosted: 0,
-    Withdrawn: 0,
-  } as Record<ApplicationStatus, number>;
+  const byStatus = Object.fromEntries(
+    APPLICATION_STATUSES.map((status) => [status, 0]),
+  ) as Record<ApplicationStatus, number>;
   applications.forEach((a) => {
     byStatus[a.status] += 1;
   });
 
   const responded = applications.filter((a) =>
-    RESPONDED.includes(a.status),
+    RESPONSE_STATUSES.includes(a.status),
   ).length;
   const reachedInterview = applications.filter((a) =>
-    REACHED_INTERVIEW.includes(a.status),
+    INTERVIEW_STATUSES.includes(a.status),
   ).length;
 
   const currentWeek = weekStartDay(today);
@@ -111,7 +100,8 @@ export const computeStats = (
     active: applications.filter((a) => OPEN_STATUSES.includes(a.status)).length,
     responded,
     reachedInterview,
-    offers: byStatus.Offer + byStatus.Accepted,
+    offers: applications.filter((a) => OFFER_STATUSES.includes(a.status))
+      .length,
     responseRate: pct(responded, total),
     interviewRate: pct(reachedInterview, total),
     followUpsDue: getDueFollowUps(applications).length,
@@ -135,10 +125,10 @@ const buildCvStats = (
 ): ICvStats => {
   const sent = applications.length;
   const responded = applications.filter((a) =>
-    RESPONDED.includes(a.status),
+    RESPONSE_STATUSES.includes(a.status),
   ).length;
   const reachedInterview = applications.filter((a) =>
-    REACHED_INTERVIEW.includes(a.status),
+    INTERVIEW_STATUSES.includes(a.status),
   ).length;
 
   return {

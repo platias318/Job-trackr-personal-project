@@ -1,7 +1,9 @@
 import ClearIcon from "@mui/icons-material/Clear";
 import SearchIcon from "@mui/icons-material/Search";
+import ViewColumnOutlinedIcon from "@mui/icons-material/ViewColumnOutlined";
 import {
   Box,
+  Button,
   IconButton,
   InputAdornment,
   MenuItem,
@@ -26,6 +28,7 @@ interface IProps {
   onQueryChange: (value: string) => void;
   onSortChange: (value: SortOption) => void;
   onViewChange: (view: ApplicationsView) => void;
+  onOpenColumns: () => void;
 }
 
 export const ApplicationToolbar = ({
@@ -35,6 +38,7 @@ export const ApplicationToolbar = ({
   onQueryChange,
   onSortChange,
   onViewChange,
+  onOpenColumns,
 }: IProps) => {
   const { t } = useTranslation();
 
@@ -87,6 +91,14 @@ export const ApplicationToolbar = ({
         ))}
       </TextField>
       <Box sx={applicationToolbarStyles.viewToggle}>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<ViewColumnOutlinedIcon />}
+          onClick={onOpenColumns}
+        >
+          {t("Dashboard.ApplicationsTab.editColumns")}
+        </Button>
         <ViewToggle view={view} onChange={onViewChange} />
       </Box>
     </Box>

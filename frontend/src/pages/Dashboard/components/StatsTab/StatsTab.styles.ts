@@ -10,6 +10,7 @@ interface IStatsTabStyles {
   panelControls: SxProps<Theme>;
   modeToggle: SxProps<Theme>;
   windowSelect: SxProps<Theme>;
+  barList: SxProps<Theme>;
   barRow: SxProps<Theme>;
   barLabel: SxProps<Theme>;
   barTrack: SxProps<Theme>;
@@ -90,6 +91,11 @@ export const statsTabStyles: IStatsTabStyles = {
       py: 0.75,
       fontSize: "0.8rem",
     },
+  },
+  barList: {
+    maxHeight: { xs: 360, md: 420 },
+    overflowY: "auto",
+    pr: 0.5,
   },
   barRow: {
     display: "grid",

@@ -145,9 +145,14 @@ describe("sorting", () => {
     it("stageFar puts the furthest stage first", () => {
       expect(list(apps, { sort: "stageFar" }).map((a) => a.status)).toEqual([
         "Accepted",
+        "Declined",
+        "Negotiation",
         "Offer",
-        "Technical Test",
+        "Final Interview",
         "Interview",
+        "Technical Test",
+        "Phone Screen",
+        "Online Assessment",
         "Applied",
         "Rejected",
         "Ghosted",
@@ -161,9 +166,14 @@ describe("sorting", () => {
         "Ghosted",
         "Rejected",
         "Applied",
-        "Interview",
+        "Online Assessment",
+        "Phone Screen",
         "Technical Test",
+        "Interview",
+        "Final Interview",
         "Offer",
+        "Negotiation",
+        "Declined",
         "Accepted",
       ]);
     });

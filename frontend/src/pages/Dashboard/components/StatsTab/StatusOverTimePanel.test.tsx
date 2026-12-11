@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { IMonthBucket } from "@/utils/history";
+import { type IMonthBucket, zeroCounts } from "@/utils/history";
 
 import { StatusOverTimePanel } from "./StatusOverTimePanel";
 
@@ -9,17 +9,7 @@ const bucket = (
   month: string,
   counts: Partial<IMonthBucket["counts"]>,
 ): IMonthBucket => {
-  const full = {
-    Applied: 0,
-    Interview: 0,
-    "Technical Test": 0,
-    Offer: 0,
-    Accepted: 0,
-    Rejected: 0,
-    Ghosted: 0,
-    Withdrawn: 0,
-    ...counts,
-  };
+  const full = { ...zeroCounts(), ...counts };
   return {
     month,
     counts: full,
