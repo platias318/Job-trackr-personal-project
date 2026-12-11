@@ -17,7 +17,7 @@ export const Navbar = () => {
         sx={navbarStyles.brand}
         onClick={() => navigate(isAuthenticated ? "/dashboard" : "/")}
       >
-        <Box sx={navbarStyles.icon} className="brand-icon">
+        <Box sx={navbarStyles.mark} className="brand-mark">
           <WorkOutline fontSize="inherit" />
         </Box>
         <Typography

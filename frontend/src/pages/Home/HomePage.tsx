@@ -5,6 +5,7 @@ import { Navbar } from "@/components/Navbar/NavBar";
 
 import { AuthForm } from "./components/AuthForm";
 import { MainPageText } from "./components/MainPageText";
+import { StatusTrack } from "./components/StatusTrack";
 import { homePageStyles } from "./HomePage.styles";
 
 export const HomePage = () => {
@@ -15,6 +16,7 @@ export const HomePage = () => {
         <Box sx={homePageStyles.content}>
           <Box sx={homePageStyles.hero}>
             <MainPageText />
+            <StatusTrack />
           </Box>
           <Box sx={homePageStyles.card}>
             <AuthForm />

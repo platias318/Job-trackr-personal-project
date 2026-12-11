@@ -1,53 +1,95 @@
-import type { SxProps, Theme } from "@mui/material";
+import { alpha, type SxProps, type Theme } from "@mui/material";
+
+import { NAVBAR } from "@/theme/theme";
 
 interface INavbarStyles {
   root: SxProps<Theme>;
-  icon: SxProps<Theme>;
   brand: SxProps<Theme>;
+  mark: SxProps<Theme>;
   brandText: SxProps<Theme>;
   rightSlot: SxProps<Theme>;
 }
 
 export const navbarStyles: INavbarStyles = {
-  root: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderBottom: "1px solid",
-    borderColor: "divider",
-    bgcolor: "primary.main",
-    px: { xs: 2, sm: 3, md: 4 },
-    py: 2,
+  root: (theme: Theme) => {
+    const nav = NAVBAR[theme.palette.mode];
+
+    return {
+      position: "relative",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      bgcolor: nav.background,
+      color: nav.foreground,
+      px: { xs: 2, sm: 3, md: 4 },
+      py: { xs: 1.5, sm: 1.75 },
+      "&::after": {
+        content: '""',
+        position: "absolute",
+        insetInline: 0,
+        bottom: 0,
+        height: 2,
+        background: `linear-gradient(90deg, ${nav.lineFrom} 0%, ${nav.lineTo} 100%)`,
+        opacity: 0.85,
+        pointerEvents: "none",
+      },
+    };
   },
-  brand: {
-    display: "flex",
-    alignItems: "center",
-    gap: 1,
-    cursor: "pointer",
-    "& .brand-icon": {
-      transition: "transform 0.40s ease, color 0.40s ease",
-    },
-    "& .brand-text": {
-      transition: "color 0.40s ease",
-    },
-    "&:hover .brand-icon": {
-      transform: "rotate(-8deg) scale(1.15)",
-      color: "text.primary",
-    },
-    "&:hover .brand-text": {
-      color: "text.primary",
-    },
+  brand: (theme: Theme) => {
+    const nav = NAVBAR[theme.palette.mode];
+
+    return {
+      display: "flex",
+      alignItems: "center",
+      gap: 1.25,
+      minWidth: 0,
+      cursor: "pointer",
+      px: 0.5,
+      py: 0.25,
+      borderRadius: 2,
+      color: nav.foreground,
+      transition: "color 200ms ease",
+      "& .brand-mark": {
+        transition:
+          "transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 320ms ease",
+      },
+      "&:hover": {
+        color: nav.hover,
+      },
+      "&:hover .brand-mark": {
+        transform: "rotate(-6deg) scale(1.06)",
+        boxShadow: `0 0 0 4px ${alpha(nav.accent, 0.2)}`,
+      },
+      "@media (prefers-reduced-motion: reduce)": {
+        "& .brand-mark": { transition: "none" },
+        "&:hover .brand-mark": { transform: "none" },
+      },
+    };
   },
-  icon: {
-    color: "text.primary",
-    display: "flex",
-    alignItems: "center",
-    fontSize: 22,
+  mark: (theme: Theme) => {
+    const nav = NAVBAR[theme.palette.mode];
+
+    return {
+      display: "grid",
+      placeItems: "center",
+      width: 30,
+      height: 30,
+      flexShrink: 0,
+      borderRadius: "9px",
+      backgroundColor: nav.accent,
+      color: nav.background,
+      fontSize: 18,
+    };
   },
   brandText: {
-    color: "text.primary",
-    fontSize: { xs: "1rem", sm: "1.25rem" },
+    color: "inherit",
+    fontSize: { xs: "1rem", sm: "1.15rem" },
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
+    lineHeight: 1.1,
     whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
   },
   rightSlot: {
     display: "flex",

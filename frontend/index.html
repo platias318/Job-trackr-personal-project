@@ -30,25 +30,57 @@
     <meta property="og:image" content="/og-image.png" />
 
     <!-- Theme color (mobile browser UI) -->
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#101c36" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      // Apply the saved theme before the first paint so the default (dark) and
+      // any saved choice are honoured with no flash of the wrong canvas.
+      (function () {
+        var theme = "dark";
+        try {
+          if (localStorage.getItem("theme") === "light") theme = "light";
+        } catch (error) {
+          /* storage can be blocked; keep the dark default */
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
 
     <style>
+      :root {
+        color-scheme: light;
+      }
+
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+
       body {
         margin: 0;
         font-family:
+          "Inter",
           system-ui,
           -apple-system,
           BlinkMacSystemFont,
           "Segoe UI",
           Roboto,
-          Oxygen,
-          Ubuntu,
-          Cantarell,
-          "Open Sans",
           "Helvetica Neue",
           sans-serif;
-        background-color: #0f172a;
-        color: #e5e7eb;
+        background-color: #f2f5fc;
+        color: #0b1a33;
+      }
+
+      :root[data-theme="dark"] body {
+        background-color: #0a1224;
+        color: #e9effa;
       }
 
       #root {
