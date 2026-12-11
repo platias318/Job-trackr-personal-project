@@ -22,38 +22,82 @@ export const homePageStyles: IHomePageStyles = {
     minHeight: "100dvh",
     display: "flex",
     flexDirection: "column",
-    backgroundImage: (theme: Theme) =>
-      `radial-gradient(circle at 15% 10%, ${alpha(theme.palette.primary.main, 0.3)}, transparent 45%),
-     radial-gradient(circle at 85% 90%, ${alpha(theme.palette.secondary.main, 0.25)}, transparent 45%)`,
-    backgroundAttachment: "fixed",
+    position: "relative",
+    isolation: "isolate",
+    backgroundColor: "background.default",
+    "&::before": {
+      content: '""',
+      position: "fixed",
+      inset: 0,
+      zIndex: -2,
+      pointerEvents: "none",
+      backgroundImage: (theme: Theme) =>
+        theme.palette.mode === "dark"
+          ? `radial-gradient(62% 62% at 12% 6%, ${alpha(theme.palette.primary.main, 0.46)} 0%, transparent 62%),
+             radial-gradient(55% 55% at 88% 94%, ${alpha(theme.palette.secondary.main, 0.3)} 0%, transparent 60%),
+             radial-gradient(70% 65% at 55% 52%, ${alpha(theme.palette.primary.light, 0.12)} 0%, transparent 72%)`
+          : `radial-gradient(60% 60% at 12% 6%, ${alpha(theme.palette.primary.main, 0.24)} 0%, transparent 62%),
+             radial-gradient(55% 55% at 88% 94%, ${alpha(theme.palette.secondary.main, 0.28)} 0%, transparent 60%),
+             radial-gradient(75% 70% at 55% 52%, ${alpha(theme.palette.primary.light, 0.16)} 0%, transparent 74%)`,
+    },
+    "&::after": {
+      content: '""',
+      position: "fixed",
+      inset: 0,
+      zIndex: -1,
+      pointerEvents: "none",
+      backgroundImage: (theme: Theme) =>
+        `radial-gradient(${alpha(
+          theme.palette.text.primary,
+          theme.palette.mode === "dark" ? 0.16 : 0.1,
+        )} 1px, transparent 1px)`,
+      backgroundSize: "22px 22px",
+      maskImage:
+        "radial-gradient(ellipse 70% 60% at 50% 42%, #000 0%, transparent 78%)",
+      WebkitMaskImage:
+        "radial-gradient(ellipse 70% 60% at 50% 42%, #000 0%, transparent 78%)",
+    },
   },
   container: {
     flex: 1,
+    display: "flex",
   },
   content: {
+    flex: 1,
+    width: "100%",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    minHeight: "calc(100dvh - 128px)",
-    py: 6,
+    py: { xs: 4, sm: 6 },
   },
   hero: fadeUp(0),
   card: {
     width: "100%",
     p: { xs: 3, sm: 4 },
-    borderRadius: 4,
-    border: "1px solid",
-    borderColor: (theme: Theme) => alpha(theme.palette.divider, 0.6),
-    backgroundColor: (theme: Theme) =>
-      alpha(
+    borderRadius: "24px",
+    border: "1px solid transparent",
+    backgroundImage: (theme: Theme) => {
+      const paper = alpha(
         theme.palette.background.paper,
-        theme.palette.mode === "dark" ? 0.6 : 0.72,
-      ),
-    backdropFilter: "blur(18px)",
-    WebkitBackdropFilter: "blur(18px)",
+        theme.palette.mode === "dark" ? 0.62 : 0.88,
+      );
+
+      return `linear-gradient(${paper}, ${paper}), linear-gradient(135deg, ${alpha(
+        theme.palette.primary.main,
+        0.55,
+      )} 0%, ${alpha(theme.palette.secondary.main, 0.45)} 100%)`;
+    },
+    backgroundClip: "padding-box, border-box",
+    backdropFilter: "blur(20px)",
+    WebkitBackdropFilter: "blur(20px)",
     boxShadow: (theme: Theme) =>
-      `0 20px 60px ${alpha(theme.palette.primary.main, 0.18)}`,
+      theme.palette.mode === "dark"
+        ? `0 30px 70px -32px ${alpha("#000000", 0.85)}`
+        : `0 24px 56px -30px ${alpha(theme.palette.text.primary, 0.4)}, 0 1px 2px ${alpha(
+            theme.palette.text.primary,
+            0.06,
+          )}`,
     ...fadeUp(150),
   },
 };

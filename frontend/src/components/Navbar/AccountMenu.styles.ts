@@ -1,4 +1,6 @@
-import type { SxProps, Theme } from "@mui/material";
+import { alpha, type SxProps, type Theme } from "@mui/material";
+
+import { NAVBAR } from "@/theme/theme";
 
 interface IAccountMenuStyles {
   trigger: SxProps<Theme>;
@@ -16,20 +18,29 @@ interface IAccountMenuStyles {
 }
 
 export const accountMenuStyles: IAccountMenuStyles = {
-  trigger: {
-    color: "text.primary",
-    textTransform: "none",
-    minWidth: 0,
-    maxWidth: "100%",
-    gap: 0.5,
-    px: 1,
-    py: 0.5,
-    borderRadius: 1.5,
-    fontSize: "0.95rem",
-    fontWeight: 600,
-    "&:hover": {
-      backgroundColor: "action.hover",
-    },
+  trigger: (theme: Theme) => {
+    const nav = NAVBAR[theme.palette.mode];
+
+    return {
+      color: nav.foreground,
+      textTransform: "none",
+      minWidth: 0,
+      maxWidth: "100%",
+      gap: 0.5,
+      px: 1,
+      py: 0.5,
+      borderRadius: 1.5,
+      fontSize: "0.95rem",
+      fontWeight: 600,
+      "&:hover": {
+        backgroundColor: alpha(nav.foreground, 0.12),
+      },
+      "&.Mui-focusVisible": {
+        backgroundColor: alpha(nav.foreground, 0.16),
+        outline: `2px solid ${alpha(nav.foreground, 0.7)}`,
+        outlineOffset: 2,
+      },
+    };
   },
   triggerName: {
     maxWidth: { xs: 96, sm: 160 },
