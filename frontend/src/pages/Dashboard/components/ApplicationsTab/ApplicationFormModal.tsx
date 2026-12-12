@@ -100,7 +100,7 @@ export const ApplicationFormModal = ({
         company_name: editingApplication.company_name,
         job_title: editingApplication.job_title,
         status: editingApplication.status,
-        date_applied: editingApplication.date_applied.split("T")[0],
+        date_applied: dateOnly(editingApplication.date_applied),
         job_link: editingApplication.job_link ?? "",
         linkedin_link: editingApplication.linkedin_link ?? "",
         notes: editingApplication.notes ?? "",
@@ -143,7 +143,7 @@ export const ApplicationFormModal = ({
 
   const handleSubmit = async () => {
     if (!form.company_name.trim() || !form.job_title.trim()) {
-      setError("Company name and job title are required.");
+      setError(t("Dashboard.ApplicationsTab.companyAndTitleRequired"));
       return;
     }
     const { status } = form;
@@ -165,7 +165,11 @@ export const ApplicationFormModal = ({
       });
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : t("Dashboard.ApplicationsTab.saveFailed"),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -247,7 +251,7 @@ export const ApplicationFormModal = ({
             >
               {statusOrder.map((s) => (
                 <MenuItem key={s} value={s}>
-                  {s}
+                  {t(`Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[s]}`)}
                   {hiddenStatuses.has(s) &&
                     ` ${t("Dashboard.ApplicationsTab.columnsHiddenSuffix")}`}
                 </MenuItem>
