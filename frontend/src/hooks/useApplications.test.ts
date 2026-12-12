@@ -53,7 +53,7 @@ describe("loading", () => {
     const { result } = renderHook(() => useApplications());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.error).toBe("Failed to load applications.");
+    expect(result.current.error).toBe("Dashboard.ApplicationsTab.loadFailed");
     expect(result.current.applications).toEqual([]);
   });
 

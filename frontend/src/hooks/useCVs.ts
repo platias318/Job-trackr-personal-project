@@ -20,7 +20,7 @@ export const useCVs = () => {
       const data = await cvService.getAll();
       setCVs(data);
     } catch {
-      setError("Failed to load CVs.");
+      setError("Dashboard.CVTab.loadFailed");
     } finally {
       setLoading(false);
     }

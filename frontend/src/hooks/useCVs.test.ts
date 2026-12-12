@@ -43,7 +43,7 @@ describe("loading", () => {
     const { result } = renderHook(() => useCVs());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.error).toBe("Failed to load CVs.");
+    expect(result.current.error).toBe("Dashboard.CVTab.loadFailed");
   });
 });
 

@@ -21,7 +21,7 @@ export const useApplications = () => {
       const data = await applicationService.getAll();
       setApplications(data);
     } catch {
-      setError("Failed to load applications.");
+      setError("Dashboard.ApplicationsTab.loadFailed");
     } finally {
       setLoading(false);
     }
