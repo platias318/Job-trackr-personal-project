@@ -17,6 +17,7 @@ import { useApplications } from "@/hooks/useApplications";
 import { useApplicationsView } from "@/hooks/useApplicationsView";
 import { useCVs } from "@/hooks/useCVs";
 import { useStatusLayout } from "@/hooks/useStatusLayout";
+import { useTourReady } from "@/hooks/useTour";
 import {
   type Application,
   type ApplicationStatus,
@@ -79,6 +80,9 @@ export const ApplicationsTab = () => {
 
   const { cvs } = useCVs();
   const cvNameById = useMemo(() => buildCvNameMap(cvs), [cvs]);
+
+  // Tells the tour it can start pointing at things: skeletons are gone.
+  useTourReady(!loading);
 
   const handleEdit = (app: Application) => {
     setEditingApp(app);
@@ -163,7 +167,7 @@ export const ApplicationsTab = () => {
               : ""
           }
         >
-          <span>
+          <span data-tour="tour-add-application">
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -206,7 +210,7 @@ export const ApplicationsTab = () => {
         onViewChange={setView}
       />
 
-      <Box sx={applicationsTabStyles.hiddenNotice}>
+      <Box sx={applicationsTabStyles.hiddenNotice} data-tour="tour-columns">
         <Typography variant="caption" color="text.secondary">
           {hiddenStatuses.length > 0
             ? t("Dashboard.ApplicationsTab.hiddenStatusesNotice", {

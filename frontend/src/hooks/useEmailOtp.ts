@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { updateUser } from "@/components/redux/common/commonSlice";
+import { clearTourSnooze } from "@/components/Tour/tourStorage";
 import { authService } from "@/services/auth.service";
 import { useAppDispatch } from "@/stores/hooks";
 import type { EmailStep } from "@/types/emailStep.types";
@@ -53,6 +54,8 @@ export const useEmailOtp = () => {
     try {
       await authService.verifyCode(email, code);
       const userData = await authService.getCurrentUser();
+      // A tour left un-ticked last time comes back at the next sign-in.
+      clearTourSnooze(userData.id);
       dispatch(updateUser(userData));
       navigate("/dashboard");
     } catch {

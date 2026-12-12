@@ -44,7 +44,7 @@ export const ApplicationToolbar = ({
       : SORT_OPTIONS;
 
   return (
-    <Box sx={applicationToolbarStyles.root}>
+    <Box sx={applicationToolbarStyles.root} data-tour="tour-toolbar">
       <TextField
         size="small"
         value={query}

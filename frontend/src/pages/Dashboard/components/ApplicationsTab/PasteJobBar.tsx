@@ -55,7 +55,7 @@ export const PasteJobBar = ({ disabled, onParsed }: IProps) => {
   };
 
   return (
-    <Box sx={pasteJobBarStyles.root}>
+    <Box sx={pasteJobBarStyles.root} data-tour="tour-paste-job">
       <TextField
         size="small"
         fullWidth
