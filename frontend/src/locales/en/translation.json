@@ -134,6 +134,7 @@
     "ApplicationsTab": {
       "myApplications": "My Applications",
       "totalApplications": "total applications",
+      "loadFailed": "Couldn't load applications. Please try again.",
       "atLimitTooltip": "You've reached the {{limit}} application limit",
       "atLimitWarning": "You've reached the maximum of {{limit}} applications. Delete one to add a new application.",
       "addApplication": "Add Application",
@@ -239,6 +240,7 @@
     "CVTab": {
       "myCVs": "My CVs",
       "cvsUsed": "CVs used",
+      "loadFailed": "Couldn't load CVs. Please try again.",
       "addCV": "Add CV",
       "atLimitTooltip": "You've reached the {{limit}} CV limit",
       "atLimitWarning": "You've reached the maximum of {{limit}} CVs. Delete one to add a new version.",

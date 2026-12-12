@@ -84,7 +84,7 @@ export const StatsTab = () => {
   }
 
   if (error) {
-    return <Alert severity="error">{error}</Alert>;
+    return <Alert severity="error">{t(error)}</Alert>;
   }
 
   if (applications.length === 0 && events.length === 0) {
