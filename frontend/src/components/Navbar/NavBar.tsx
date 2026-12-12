@@ -1,6 +1,6 @@
 import { WorkOutline } from "@mui/icons-material";
 import { Box, Typography } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink } from "react-router-dom";
 
 import { useAuth } from "@/hooks/useAuth";
 
@@ -8,14 +8,14 @@ import { AccountMenu } from "./AccountMenu";
 import { navbarStyles } from "./NavBar.styles";
 
 export const Navbar = () => {
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
   return (
     <Box component="nav" sx={navbarStyles.root}>
       <Box
+        component={RouterLink}
+        to={isAuthenticated ? "/dashboard" : "/"}
         sx={navbarStyles.brand}
-        onClick={() => navigate(isAuthenticated ? "/dashboard" : "/")}
       >
         <Box sx={navbarStyles.mark} className="brand-mark">
           <WorkOutline fontSize="inherit" />
