@@ -6,6 +6,7 @@ import {
   updateClearUser,
   updateUser,
 } from "@/components/redux/common/commonSlice";
+import { clearTourSnooze } from "@/components/Tour/tourStorage";
 import { authService } from "@/services/auth.service";
 import { useAppDispatch } from "@/stores/hooks";
 
@@ -29,6 +30,8 @@ export const AuthCallbackPage = () => {
       .exchange(code)
       .then(() => authService.getCurrentUser())
       .then((userData) => {
+        // A tour left un-ticked last time comes back at the next sign-in.
+        clearTourSnooze(userData.id);
         dispatch(updateUser(userData));
         navigate("/dashboard");
       })

@@ -27,7 +27,7 @@ export const ApplicationFilterBar = ({
   const filters: (ApplicationStatus | "All")[] = ["All", ...statuses];
 
   return (
-    <Box sx={applicationFilterBarStyles.container}>
+    <Box sx={applicationFilterBarStyles.container} data-tour="tour-filters">
       {filters.map((f) => {
         const count =
           f === "All"
