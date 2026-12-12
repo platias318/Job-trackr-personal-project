@@ -14,6 +14,8 @@ interface IAccountMenuStyles {
   appearanceRow: SxProps<Theme>;
   languageRow: SxProps<Theme>;
   languageCheck: (isActive: boolean) => SxProps<Theme>;
+  actionRow: SxProps<Theme>;
+  actionIcon: SxProps<Theme>;
   logoutButton: SxProps<Theme>;
 }
 
@@ -101,6 +103,16 @@ export const accountMenuStyles: IAccountMenuStyles = {
     color: "primary.main",
     visibility: isActive ? "visible" : "hidden",
   }),
+  actionRow: {
+    justifyContent: "flex-start",
+    gap: 1,
+    px: 2,
+    py: 0.75,
+  },
+  actionIcon: {
+    fontSize: 18,
+    color: "text.secondary",
+  },
   logoutButton: {
     justifyContent: "flex-start",
     gap: 1,

@@ -1,5 +1,6 @@
 import {
   Check,
+  HelpOutline,
   KeyboardArrowDown,
   LogoutOutlined,
   SettingsOutlined,
@@ -20,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useThemeMode } from "@/hooks/useThemeMode";
+import { useTourStart } from "@/hooks/useTour";
 
 import { accountMenuStyles } from "./AccountMenu.styles";
 
@@ -32,6 +34,7 @@ export const AccountMenu = () => {
   const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useThemeMode();
+  const startTour = useTourStart();
 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
@@ -50,6 +53,11 @@ export const AccountMenu = () => {
     setAnchorEl(event.currentTarget);
   };
 
+  const handleStartTour = () => {
+    setAnchorEl(null);
+    startTour?.();
+  };
+
   return (
     <>
       <Button
@@ -59,6 +67,7 @@ export const AccountMenu = () => {
         aria-expanded={open ? true : undefined}
         aria-controls={open ? menuId : undefined}
         aria-label={triggerLabel}
+        data-tour="tour-account"
         sx={accountMenuStyles.trigger}
       >
         {user ? (
@@ -106,6 +115,25 @@ export const AccountMenu = () => {
               >
                 {user.email}
               </Typography>
+            </Box>
+            <Divider />
+          </>
+        )}
+
+        {user && startTour && (
+          <>
+            <Box sx={accountMenuStyles.section}>
+              <List disablePadding>
+                <ListItemButton
+                  onClick={handleStartTour}
+                  sx={accountMenuStyles.actionRow}
+                >
+                  <HelpOutline sx={accountMenuStyles.actionIcon} />
+                  <Typography variant="body2">
+                    {t("Account.howItWorks")}
+                  </Typography>
+                </ListItemButton>
+              </List>
             </Box>
             <Divider />
           </>
