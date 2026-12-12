@@ -117,7 +117,9 @@ export const CVFormModal = ({
       }
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(
+        err instanceof Error ? err.message : t("Dashboard.CVTab.saveFailed"),
+      );
     } finally {
       setSubmitting(false);
     }
