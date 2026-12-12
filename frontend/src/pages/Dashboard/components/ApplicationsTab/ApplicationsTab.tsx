@@ -1,4 +1,5 @@
 import AddIcon from "@mui/icons-material/Add";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import {
   Alert,
@@ -203,22 +204,25 @@ export const ApplicationsTab = () => {
         onQueryChange={setQuery}
         onSortChange={setSort}
         onViewChange={setView}
-        onOpenColumns={() => setColumnsOpen(true)}
       />
 
-      {hiddenStatuses.length > 0 && (
-        <Box sx={applicationsTabStyles.hiddenNotice}>
-          <Typography variant="caption" color="text.secondary">
-            {t("Dashboard.ApplicationsTab.hiddenStatusesNotice", {
-              statuses: hiddenStatuses.length,
-              applications: hiddenAppCount,
-            })}
-          </Typography>
-          <Button size="small" onClick={() => setColumnsOpen(true)}>
-            {t("Dashboard.ApplicationsTab.editColumns")}
-          </Button>
-        </Box>
-      )}
+      <Box sx={applicationsTabStyles.hiddenNotice}>
+        <Typography variant="caption" color="text.secondary">
+          {hiddenStatuses.length > 0
+            ? t("Dashboard.ApplicationsTab.hiddenStatusesNotice", {
+                statuses: hiddenStatuses.length,
+                applications: hiddenAppCount,
+              })
+            : t("Dashboard.ApplicationsTab.hiddenStatusesNone")}
+        </Typography>
+        <Button
+          size="small"
+          startIcon={<EditOutlinedIcon fontSize="small" />}
+          onClick={() => setColumnsOpen(true)}
+        >
+          {t("Dashboard.ApplicationsTab.editColumns")}
+        </Button>
+      </Box>
 
       {view === "table" && (
         <ApplicationFilterBar

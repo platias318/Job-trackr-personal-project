@@ -152,6 +152,7 @@
       "resetToDefault": "Reset to default",
       "save": "Save",
       "hiddenStatusesNotice": "Hidden statuses: {{statuses}} · Applications: {{applications}}",
+      "hiddenStatusesNone": "Hidden statuses: 0",
       "editColumns": "Edit columns",
       "atLeastOneStatus": "At least one status must stay visible.",
       "moveStatus": "Reorder {{status}}",
