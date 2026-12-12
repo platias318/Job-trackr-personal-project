@@ -148,6 +148,16 @@ export const ApplicationsTab = () => {
     sort: effectiveSort,
   });
 
+  const hasLoadedApplications = !loading && applications.length > 0;
+  const isTableView = view === "table";
+
+  const noResultsMessage =
+    query.trim() || activeFilter === "All"
+      ? t("Dashboard.ApplicationsTab.noApplicationsMatch")
+      : `${t("Dashboard.ApplicationsTab.noApplicationsWithStatus")} "${t(
+          `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[activeFilter]}`,
+        )}"`;
+
   return (
     <Box>
       <Box sx={applicationsTabStyles.header}>
@@ -228,7 +238,7 @@ export const ApplicationsTab = () => {
         </Button>
       </Box>
 
-      {view === "table" && (
+      {isTableView && (
         <ApplicationFilterBar
           activeFilter={tableFilter}
           applications={visibleApps}
@@ -245,9 +255,10 @@ export const ApplicationsTab = () => {
 
       {loading && (
         <Box sx={applicationsTabStyles.skeletonStack}>
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} variant="rounded" height={52} />
-          ))}
+          <Skeleton variant="rounded" height={52} />
+          <Skeleton variant="rounded" height={52} />
+          <Skeleton variant="rounded" height={52} />
+          <Skeleton variant="rounded" height={52} />
         </Box>
       )}
 
@@ -263,7 +274,7 @@ export const ApplicationsTab = () => {
         </Box>
       )}
 
-      {!loading && applications.length > 0 && view === "table" && (
+      {hasLoadedApplications && isTableView && (
         <ApplicationsTable
           applications={visibleApplications}
           cvNameById={cvNameById}
@@ -272,23 +283,15 @@ export const ApplicationsTab = () => {
         />
       )}
 
-      {!loading &&
-        applications.length > 0 &&
-        view === "table" &&
+      {hasLoadedApplications &&
+        isTableView &&
         visibleApplications.length === 0 && (
           <Box sx={applicationsTabStyles.noResultsBox}>
-            <Typography color="text.secondary">
-              {query.trim() || activeFilter === "All"
-                ? t("Dashboard.ApplicationsTab.noApplicationsMatch")
-                : `${t("Dashboard.ApplicationsTab.noApplicationsWithStatus")} "${t(
-                    `Dashboard.ApplicationsTab.${STATUS_TRANSLATION_KEYS[activeFilter]}`,
-                  )}"`}
-            </Typography>
+            <Typography color="text.secondary">{noResultsMessage}</Typography>
           </Box>
         )}
 
-      {!loading &&
-        applications.length > 0 &&
+      {hasLoadedApplications &&
         view === "board" &&
         (visibleApplications.length === 0 ? (
           <Box sx={applicationsTabStyles.noResultsBox}>
