@@ -152,6 +152,7 @@
       "resetToDefault": "Επαναφορά προεπιλογών",
       "save": "Αποθήκευση",
       "hiddenStatusesNotice": "Κρυφές καταστάσεις: {{statuses}} · Αιτήσεις: {{applications}}",
+      "hiddenStatusesNone": "Κρυφές καταστάσεις: 0",
       "editColumns": "Επεξεργασία στηλών",
       "atLeastOneStatus": "Τουλάχιστον μία κατάσταση πρέπει να παραμείνει ορατή.",
       "moveStatus": "Αλλαγή σειράς: {{status}}",
