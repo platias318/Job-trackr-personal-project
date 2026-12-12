@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "cookie-consent";
 
@@ -10,8 +10,27 @@ const readConsent = (): boolean => {
   }
 };
 
+// The banner and the tour both need to know the moment consent is given, so the
+// answer lives outside React and is shared instead of held per component.
+const listeners = new Set<() => void>();
+let accepted = readConsent();
+
+const subscribe = (listener: () => void) => {
+  // Nothing has been watching since the last consumer unmounted, so trust
+  // storage over the cached answer while we are not the only reader.
+  if (listeners.size === 0) accepted = readConsent();
+
+  listeners.add(listener);
+
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const getSnapshot = () => accepted;
+
 export const useCookieConsent = () => {
-  const [accepted, setAccepted] = useState<boolean>(readConsent);
+  const isAccepted = useSyncExternalStore(subscribe, getSnapshot);
 
   const accept = () => {
     try {
@@ -19,8 +38,10 @@ export const useCookieConsent = () => {
     } catch {
       // ignore
     }
-    setAccepted(true);
+
+    accepted = true;
+    listeners.forEach((listener) => listener());
   };
 
-  return { accepted, accept };
+  return { accepted: isAccepted, accept };
 };
