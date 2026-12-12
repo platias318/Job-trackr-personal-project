@@ -26,13 +26,16 @@ export const ApplicationFilterBar = ({
   const { t } = useTranslation();
   const filters: (ApplicationStatus | "All")[] = ["All", ...statuses];
 
+  const countByStatus = new Map<ApplicationStatus, number>();
+  for (const app of applications) {
+    countByStatus.set(app.status, (countByStatus.get(app.status) ?? 0) + 1);
+  }
+
   return (
     <Box sx={applicationFilterBarStyles.container} data-tour="tour-filters">
       {filters.map((f) => {
         const count =
-          f === "All"
-            ? applications.length
-            : applications.filter((a) => a.status === f).length;
+          f === "All" ? applications.length : (countByStatus.get(f) ?? 0);
         const meta = f !== "All" ? STATUS_META[f] : null;
         const isActive = activeFilter === f;
         const label =
