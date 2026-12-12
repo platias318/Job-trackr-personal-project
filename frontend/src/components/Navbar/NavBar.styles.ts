@@ -48,7 +48,12 @@ export const navbarStyles: INavbarStyles = {
       py: 0.25,
       borderRadius: 2,
       color: nav.foreground,
+      textDecoration: "none",
       transition: "color 200ms ease",
+      "&:focus-visible": {
+        outline: `2px solid ${alpha(nav.foreground, 0.7)}`,
+        outlineOffset: 2,
+      },
       "& .brand-mark": {
         transition:
           "transform 320ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 320ms ease",
