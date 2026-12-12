@@ -4,7 +4,6 @@ interface IDashboardPageStyles {
   root: SxProps<Theme>;
   loadingContainer: SxProps<Theme>;
   container: SxProps<Theme>;
-  section: SxProps<Theme>;
   tabs: SxProps<Theme>;
   welcome: SxProps<Theme>;
 }
@@ -22,9 +21,6 @@ export const dashboardPageStyles: IDashboardPageStyles = {
     minHeight: "100dvh",
   },
   container: {
-    mt: 4,
-  },
-  section: {
     mt: 4,
   },
   tabs: {

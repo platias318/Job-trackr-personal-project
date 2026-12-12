@@ -39,7 +39,6 @@ export const { updateUser, updateClearUser, updateIsLoading } =
   commonSlice.actions;
 
 export const selectUser = (state: RootState) => state.common.user;
-export const selectIsLoading = (state: RootState) => state.common.isAuthLoading;
 export const selectIsUserAuthenticated = (state: RootState) =>
   state.common.isUserAuthenticated;
 export const selectIsAuthLoading = (state: RootState) =>
