@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { preferencesService } from "@/services/preferences.service";
-import type { StatusLayoutEntry } from "@/types/application.types";
+import type {
+  ApplicationStatus,
+  StatusLayoutEntry,
+} from "@/types/application.types";
 import { defaultStatusLayout } from "@/utils/statusLayout";
 
 // The user's column layout lives on their account. While it loads (or if the
@@ -30,15 +33,16 @@ export const useStatusLayout = () => {
     setLayout(stored);
   }, []);
 
-  const visibleStatuses = useMemo(
-    () => layout.filter((entry) => entry.visible).map((entry) => entry.status),
-    [layout],
-  );
+  const { visibleStatuses, hiddenStatuses } = useMemo(() => {
+    const visible: ApplicationStatus[] = [];
+    const hidden: ApplicationStatus[] = [];
 
-  const hiddenStatuses = useMemo(
-    () => layout.filter((entry) => !entry.visible).map((entry) => entry.status),
-    [layout],
-  );
+    for (const entry of layout) {
+      (entry.visible ? visible : hidden).push(entry.status);
+    }
+
+    return { visibleStatuses: visible, hiddenStatuses: hidden };
+  }, [layout]);
 
   return {
     layout,
