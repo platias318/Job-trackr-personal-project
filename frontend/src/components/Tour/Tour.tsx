@@ -79,7 +79,8 @@ export const Tour = ({
     const findTarget = () =>
       document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
 
-    if (!findTarget()) {
+    const target = findTarget();
+    if (!target) {
       // A step whose anchor is gone would leave the user looking at a ring
       // around nothing, so step past it. If the last one is missing too, the
       // tour never really ran: abort, so it is not recorded as dismissed.
@@ -90,10 +91,10 @@ export const Tour = ({
     }
 
     const measure = () => {
-      const target = findTarget();
-      if (!target) return;
+      const current = findTarget();
+      if (!current) return;
 
-      const box = target.getBoundingClientRect();
+      const box = current.getBoundingClientRect();
 
       setRect({
         top: box.top,
@@ -106,7 +107,7 @@ export const Tour = ({
       );
     };
 
-    findTarget()?.scrollIntoView({ block: "center", inline: "nearest" });
+    target.scrollIntoView({ block: "center", inline: "nearest" });
     measure();
 
     let frame = 0;
