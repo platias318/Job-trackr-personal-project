@@ -25,7 +25,47 @@
     "appearance": "Appearance",
     "darkMode": "Dark mode",
     "language": "Language",
-    "logout": "Logout"
+    "logout": "Logout",
+    "howItWorks": "How it works"
+  },
+  "Tour": {
+    "label": "Product tour",
+    "counter": "{{current}} of {{total}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Finish",
+    "dontShowAgain": "Don't show again",
+    "steps": {
+      "tabs": {
+        "title": "Everything in three places",
+        "body": "Applications holds your pipeline, My CVs keeps the documents you send, and Stats turns both into numbers."
+      },
+      "add": {
+        "title": "Add an application",
+        "body": "New roles go in by hand from here. Your account holds up to {{limit}}, and the button greys out once you reach it."
+      },
+      "paste": {
+        "title": "Paste the job ad",
+        "body": "Drop the description in here and the form arrives already filled in, so the tedious part takes seconds."
+      },
+      "toolbar": {
+        "title": "Find it again",
+        "body": "Search company and role, sort the list your way, and switch to the board when you want to see the pipeline itself."
+      },
+      "columns": {
+        "title": "Hide what you don't use",
+        "body": "Only the stages you actually track need to be visible. Hidden ones leave the board and the filters, which keeps the list short."
+      },
+      "filters": {
+        "title": "Filter by stage",
+        "body": "The counts follow as you work, so it stays obvious where everything is piling up."
+      },
+      "account": {
+        "title": "Your account",
+        "body": "Switch theme or language here, replay this tour whenever you need it, and log out."
+      }
+    }
   },
   "Footer": {
     "privacyPolicy": "Privacy Policy",
