@@ -99,9 +99,9 @@ export const CVTab = () => {
 
       {loading && (
         <Box sx={cvTabStyles.grid}>
-          {[...Array(3)].map((_, i) => (
-            <Skeleton key={i} variant="rounded" height={180} />
-          ))}
+          <Skeleton variant="rounded" height={180} />
+          <Skeleton variant="rounded" height={180} />
+          <Skeleton variant="rounded" height={180} />
         </Box>
       )}
 
