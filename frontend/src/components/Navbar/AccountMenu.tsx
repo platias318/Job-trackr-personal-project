@@ -45,12 +45,7 @@ export const AccountMenu = () => {
     : t("Account.loggedOutLabel");
 
   const handleTriggerClick = (event: MouseEvent<HTMLElement>) => {
-    if (open) {
-      setAnchorEl(null);
-      return;
-    }
-
-    setAnchorEl(event.currentTarget);
+    setAnchorEl(open ? null : event.currentTarget);
   };
 
   const handleStartTour = () => {
@@ -63,8 +58,8 @@ export const AccountMenu = () => {
       <Button
         disableRipple
         onClick={handleTriggerClick}
-        aria-haspopup="true"
-        aria-expanded={open ? true : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={triggerLabel}
         data-tour="tour-account"
