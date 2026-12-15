@@ -47,6 +47,7 @@ describe("create", () => {
     api.post.mockResolvedValue({ data: { cv } });
 
     const result = await cvService.create({
+      kind: "resume",
       file: pdf,
       name: "Frontend CV",
       version_label: "v2",
@@ -62,16 +63,28 @@ describe("create", () => {
     const form = sentForm();
     expect(form.get("file")).toBeInstanceOf(File);
     expect((form.get("file") as File).name).toBe("cv.pdf");
+    expect(form.get("kind")).toBe("resume");
     expect(form.get("name")).toBe("Frontend CV");
     expect(form.get("version_label")).toBe("v2");
     expect(form.get("notes")).toBe("tailored");
     expect(form.get("is_default")).toBe("true");
   });
 
+  it.each(["cover_letter", "reference"] as const)(
+    "sends the %s kind",
+    async (kind) => {
+      api.post.mockResolvedValue({ data: { cv: makeCV() } });
+
+      await cvService.create({ kind, file: pdf, name: "Doc" });
+
+      expect(sentForm().get("kind")).toBe(kind);
+    },
+  );
+
   it("sends is_default as the string 'false' when not set (the API expects a string)", async () => {
     api.post.mockResolvedValue({ data: { cv: makeCV() } });
 
-    await cvService.create({ file: pdf, name: "CV" });
+    await cvService.create({ kind: "resume", file: pdf, name: "CV" });
 
     expect(sentForm().get("is_default")).toBe("false");
   });
@@ -79,7 +92,13 @@ describe("create", () => {
   it("leaves out optional fields that were not provided", async () => {
     api.post.mockResolvedValue({ data: { cv: makeCV() } });
 
-    await cvService.create({ file: pdf, name: "CV", version_label: "", notes: "" });
+    await cvService.create({
+      kind: "resume",
+      file: pdf,
+      name: "CV",
+      version_label: "",
+      notes: "",
+    });
 
     expect(sentForm().has("version_label")).toBe(false);
     expect(sentForm().has("notes")).toBe(false);
@@ -87,38 +106,40 @@ describe("create", () => {
 
   it("shows the message the API sent (for example the size limit)", async () => {
     api.post.mockRejectedValue(
-      apiError(400, { error: "The PDF must be smaller than 1 MB" }),
+      apiError(400, { error: "The PDF must be smaller than 3 MB" }),
     );
 
-    await expect(cvService.create({ file: pdf, name: "CV" })).rejects.toThrow(
-      "The PDF must be smaller than 1 MB",
-    );
+    await expect(
+      cvService.create({ kind: "resume", file: pdf, name: "CV" }),
+    ).rejects.toThrow("The PDF must be smaller than 3 MB");
   });
 
   it("does NOT show Axios' generic 'Request failed with status code 400' text", async () => {
     api.post.mockRejectedValue(apiError(400, {}));
 
-    await expect(cvService.create({ file: pdf, name: "CV" })).rejects.toThrow(
-      "Failed to upload CV",
-    );
+    await expect(
+      cvService.create({ kind: "resume", file: pdf, name: "CV" }),
+    ).rejects.toThrow("Failed to upload CV");
   });
 
   it("falls back to a generic message on a network error", async () => {
     api.post.mockRejectedValue(new AxiosError("Network Error"));
 
-    await expect(cvService.create({ file: pdf, name: "CV" })).rejects.toThrow(
-      "Failed to upload CV",
-    );
+    await expect(
+      cvService.create({ kind: "resume", file: pdf, name: "CV" }),
+    ).rejects.toThrow("Failed to upload CV");
   });
 
   it("keeps the message of a plain Error and falls back for anything else", async () => {
     api.post.mockRejectedValueOnce(new Error("custom"));
-    await expect(cvService.create({ file: pdf, name: "CV" })).rejects.toThrow("custom");
+    await expect(
+      cvService.create({ kind: "resume", file: pdf, name: "CV" }),
+    ).rejects.toThrow("custom");
 
     api.post.mockRejectedValueOnce("boom");
-    await expect(cvService.create({ file: pdf, name: "CV" })).rejects.toThrow(
-      "Failed to upload CV",
-    );
+    await expect(
+      cvService.create({ kind: "resume", file: pdf, name: "CV" }),
+    ).rejects.toThrow("Failed to upload CV");
   });
 });
 
@@ -141,6 +162,39 @@ describe("update", () => {
     api.put.mockRejectedValue(new AxiosError("Network Error"));
 
     await expect(cvService.update(4, {})).rejects.toThrow("Failed to update CV");
+  });
+});
+
+describe("replaceFile", () => {
+  it("uploads the new PDF to the file endpoint and returns the updated document", async () => {
+    const cv = makeCV({ id: 4 });
+    api.put.mockResolvedValue({ data: { cv } });
+
+    await expect(cvService.replaceFile(4, pdf)).resolves.toBe(cv);
+
+    const [url, form, config] = api.put.mock.calls[0];
+    expect(url).toBe("/api/cvs/4/file");
+    expect(form).toBeInstanceOf(FormData);
+    expect((form as FormData).get("file")).toBeInstanceOf(File);
+    expect(config.headers["Content-Type"]).toBe("multipart/form-data");
+  });
+
+  it("surfaces the API's error message", async () => {
+    api.put.mockRejectedValue(
+      apiError(400, { error: "Only PDF files are allowed" }),
+    );
+
+    await expect(cvService.replaceFile(4, pdf)).rejects.toThrow(
+      "Only PDF files are allowed",
+    );
+  });
+
+  it("falls back to a generic message", async () => {
+    api.put.mockRejectedValue(new AxiosError("Network Error"));
+
+    await expect(cvService.replaceFile(4, pdf)).rejects.toThrow(
+      "Failed to replace the PDF",
+    );
   });
 });
 

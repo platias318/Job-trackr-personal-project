@@ -39,7 +39,7 @@
     "steps": {
       "tabs": {
         "title": "Everything in three places",
-        "body": "Applications holds your pipeline, My CVs keeps the documents you send, and Stats turns both into numbers."
+        "body": "Applications holds your pipeline, My Documents keeps the resumes, cover letters and reference letters you send, and Stats turns both into numbers."
       },
       "add": {
         "title": "Add an application",
@@ -78,7 +78,7 @@
     "yourApplications": "Your Applications",
     "addApplications": "No applications yet. Start adding your job applications!",
     "applications": "Applications",
-    "myCVs": "My CVs",
+    "myDocuments": "My Documents",
     "stats": {
       "tab": "Stats",
       "noData": "Add some applications to see your stats.",
@@ -222,7 +222,7 @@
         "saveChanges": "Save Changes",
         "cv": "CV used",
         "cvNone": "No CV",
-        "cvHelperNone": "Add a CV in the My CVs tab to link it here."
+        "cvHelperNone": "Add a resume in the My Documents tab to link it here."
       },
       "cv": "CV",
       "pasteJob": {
@@ -238,41 +238,60 @@
       }
     },
     "CVTab": {
-      "myCVs": "My CVs",
-      "cvsUsed": "CVs used",
-      "loadFailed": "Couldn't load CVs. Please try again.",
-      "addCV": "Add CV",
-      "atLimitTooltip": "You've reached the {{limit}} CV limit",
-      "atLimitWarning": "You've reached the maximum of {{limit}} CVs. Delete one to add a new version.",
-      "noCVsYet": "No CVs yet.",
-      "addFirstCV": "Add your first CV to start tracking which version you send.",
+      "myDocuments": "My Documents",
+      "documentsUsed": "{{count}} / {{limit}} documents used",
+      "documentsHint": "Keep your resumes, cover letters and reference letters in one place.",
+      "loadFailed": "Couldn't load your documents. Please try again.",
+      "atLimitTooltip": "You've reached the {{limit}} document limit",
+      "atLimitWarning": "You've reached the maximum of {{limit}} documents. Delete one to add another.",
+      "Kinds": {
+        "resume": "Resumes",
+        "coverLetter": "Cover letters",
+        "reference": "Reference letters"
+      },
+      "addResume": "Add resume",
+      "addCoverLetter": "Add cover letter",
+      "addReference": "Add reference",
+      "noResumesYet": "No resumes yet.",
+      "noCoverLettersYet": "No cover letters yet.",
+      "noReferencesYet": "No reference letters yet.",
       "saveFailed": "Something went wrong. Please try again.",
       "default": "Default",
       "added": "Added",
-      "viewPDF": "View PDF",
       "view": "View",
+      "previewPDF": "Preview PDF",
+      "download": "Download",
+      "downloadPDF": "Download the PDF",
+      "openInNewTab": "Open in a new tab",
+      "close": "Close",
+      "noFile": "No file stored for this document.",
       "edit": "Edit",
       "delete": "Delete",
-      "deleteCV": "Delete CV?",
+      "deleteCV": "Delete this document?",
       "deleteCVSure": "Are you sure you want to delete",
       "deleteCVSureUndone": "This cannot be undone.",
       "cancel": "Cancel",
       "AddDeleteCVDialog": {
         "onlyPdfFilesAllowed": "Only PDF files are allowed.",
-        "fileUnder1mb": "File must be under 1MB.",
+        "fileTooLarge": "File must be under 3 MB.",
         "nameRequired": "Name is required.",
         "selectAPdfFile": "Please select a PDF file.",
-        "editCV": "Edit CV",
-        "uploadCV": "Upload CV",
+        "addResume": "Add resume",
+        "addCoverLetter": "Add cover letter",
+        "addReference": "Add reference",
+        "editDocument": "Edit document",
+        "uploadDocument": "Upload",
         "clickToSelectPDF": "Click to select a PDF",
+        "replacePDF": "Replace PDF",
+        "replacePDFHint": "Leave empty to keep the current file.",
         "name": "Name *",
         "namePlaceholder": "e.g. 'Backend Engineer v2'",
-        "versionLabel": "Version Label",
-        "versionLabelPlaceholder": "e.g. 'Senior focus, 1 page'",
+        "label": "Label",
+        "labelPlaceholder": "e.g. 'Senior focus, 1 page'",
         "notes": "Notes",
-        "reminders": "Any reminders about this version...",
-        "defaultCV": "Set as default CV",
-        "saveChanges": "Save Changes"
+        "reminders": "Any reminders about this document...",
+        "setAsDefault": "Set as default",
+        "saveChanges": "Save changes"
       }
     }
   },
@@ -289,10 +308,11 @@
     "applicationDeleteFailed": "Couldn't delete the application. Please try again.",
     "applicationMoveFailed": "Couldn't move the application. Please try again.",
     "statusLayoutFailed": "Couldn't save the column layout. Please try again.",
-    "cvCreated": "CV added",
-    "cvUpdated": "CV updated",
-    "cvDeleted": "CV deleted",
-    "cvDeleteFailed": "Couldn't delete the CV. Please try again."
+    "cvCreated": "Document added",
+    "cvUpdated": "Document updated",
+    "cvFileReplaced": "PDF replaced",
+    "cvDeleted": "Document deleted",
+    "cvDeleteFailed": "Couldn't delete the document. Please try again."
   },
   "Legal": {
     "Privacy": {

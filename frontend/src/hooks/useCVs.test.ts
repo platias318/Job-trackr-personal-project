@@ -8,6 +8,7 @@ const service = vi.hoisted(() => ({
   getAll: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
+  replaceFile: vi.fn(),
   delete: vi.fn(),
 }));
 
@@ -53,7 +54,7 @@ describe("mutations", () => {
     service.create.mockResolvedValue(makeCV({ id: 7 }));
 
     await act(async () => {
-      await result.current.create({ file, name: "New" });
+      await result.current.create({ kind: "resume", file, name: "New" });
     });
 
     expect(result.current.cvs.map((c) => c.id)).toEqual([7, 1]);
@@ -82,15 +83,32 @@ describe("mutations", () => {
     expect(result.current.cvs.map((c) => c.id)).toEqual([2]);
   });
 
+  it("replaceFile swaps the stored PDF without changing the list", async () => {
+    const { result } = await setup([makeCV({ id: 1 }), makeCV({ id: 2 })]);
+    service.replaceFile.mockResolvedValue(
+      makeCV({ id: 2, file_url: "https://blob.test/cvs/new.pdf" }),
+    );
+
+    await act(async () => {
+      await result.current.replaceFile(2, file);
+    });
+
+    expect(result.current.cvs.map((c) => c.id)).toEqual([1, 2]);
+    expect(result.current.cvs[1].file_url).toBe(
+      "https://blob.test/cvs/new.pdf",
+    );
+    expect(service.replaceFile).toHaveBeenCalledWith(2, file);
+  });
+
   it("create rethrows API errors (such as the size limit) and keeps the list", async () => {
     const { result } = await setup();
-    service.create.mockRejectedValue(new Error("The PDF must be smaller than 1 MB"));
+    service.create.mockRejectedValue(new Error("The PDF must be smaller than 3 MB"));
 
     await expect(
       act(async () => {
-        await result.current.create({ file, name: "Big" });
+        await result.current.create({ kind: "resume", file, name: "Big" });
       }),
-    ).rejects.toThrow("smaller than 1 MB");
+    ).rejects.toThrow("smaller than 3 MB");
 
     expect(result.current.cvs).toHaveLength(1);
   });

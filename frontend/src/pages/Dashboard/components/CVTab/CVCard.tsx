@@ -1,4 +1,5 @@
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DownloadIcon from "@mui/icons-material/Download";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import {
@@ -20,11 +21,15 @@ import { cvCardStyles } from "./CVCard.styles";
 
 interface IProps {
   cv: CV;
+  onPreview: (cv: CV) => void;
   onEdit: (cv: CV) => void;
   onDelete: (cv: CV) => void;
 }
 
-export const CVCard = ({ cv, onEdit, onDelete }: IProps) => {
+// Vercel Blob serves the file inline; "?download=1" asks for an attachment.
+const downloadUrl = (fileUrl: string): string => `${fileUrl}?download=1`;
+
+export const CVCard = ({ cv, onPreview, onEdit, onDelete }: IProps) => {
   const { t } = useTranslation();
 
   return (
@@ -79,17 +84,28 @@ export const CVCard = ({ cv, onEdit, onDelete }: IProps) => {
 
       <CardActions sx={cvCardStyles.cardActions}>
         {cv.file_url && (
-          <Tooltip title={t("Dashboard.CVTab.viewPDF")}>
-            <Button
-              size="small"
-              startIcon={<PictureAsPdfIcon />}
-              href={cv.file_url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {t("Dashboard.CVTab.view")}
-            </Button>
-          </Tooltip>
+          <>
+            <Tooltip title={t("Dashboard.CVTab.previewPDF")}>
+              <Button
+                size="small"
+                startIcon={<PictureAsPdfIcon />}
+                onClick={() => onPreview(cv)}
+              >
+                {t("Dashboard.CVTab.view")}
+              </Button>
+            </Tooltip>
+            <Tooltip title={t("Dashboard.CVTab.downloadPDF")}>
+              <Button
+                size="small"
+                startIcon={<DownloadIcon />}
+                href={downloadUrl(cv.file_url)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("Dashboard.CVTab.download")}
+              </Button>
+            </Tooltip>
+          </>
         )}
         <Tooltip title={t("Dashboard.CVTab.edit")}>
           <IconButton size="small" onClick={() => onEdit(cv)}>
