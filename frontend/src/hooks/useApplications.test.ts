@@ -185,6 +185,29 @@ describe("moveToStatus", () => {
     ]);
   });
 
+  it("uses the server row once the move succeeds", async () => {
+    const original = makeApplication({
+      id: 1,
+      status: "Applied",
+      updated_at: "2026-11-01T09:00:00.000Z",
+    });
+    const { result } = await setup([original]);
+    const serverRow = {
+      ...original,
+      status: "Ghosted" as const,
+      updated_at: "2026-12-15T09:00:00.000Z",
+    };
+    service.update.mockResolvedValue(serverRow);
+
+    let moved;
+    await act(async () => {
+      moved = await result.current.moveToStatus(1, "Ghosted");
+    });
+
+    expect(moved).toEqual(serverRow);
+    expect(result.current.applications[0]).toEqual(serverRow);
+  });
+
   it("rolls the status back when the request fails", async () => {
     const { result } = await setup([
       makeApplication({ id: 1, status: "Applied" }),

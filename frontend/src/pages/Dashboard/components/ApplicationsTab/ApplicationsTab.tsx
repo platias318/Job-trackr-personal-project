@@ -42,7 +42,14 @@ import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { FollowUpAlert } from "./FollowUpAlert";
 import { KanbanBoard } from "./KanbanBoard";
 import { PasteJobBar } from "./PasteJobBar";
+import { StatusCleanupDialog } from "./StatusCleanupDialog";
 import { StatusColumnsDialog } from "./StatusColumnsDialog";
+
+// Moving into one of these statuses can end the search, so once the move has
+// been saved we offer to remove the row as well. The outcome stays in history
+// because the status change was recorded before the prompt appears.
+const isCleanupStatus = (status: ApplicationStatus) =>
+  status === "Rejected" || status === "Declined";
 
 export const ApplicationsTab = () => {
   const { t } = useTranslation();
@@ -55,6 +62,9 @@ export const ApplicationsTab = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [deletingApp, setDeletingApp] = useState<Application | null>(null);
+  const [deleteOfferApp, setDeleteOfferApp] = useState<Application | null>(
+    null,
+  );
   const [draft, setDraft] = useState<JobDraft | null>(null);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const { view, setView } = useApplicationsView();
@@ -95,8 +105,14 @@ export const ApplicationsTab = () => {
 
   const handleSubmit = async (payload: CreateApplicationPayload) => {
     if (editingApp) {
-      await update(editingApp.id, payload);
+      const updated = await update(editingApp.id, payload);
       toast.success(t("Toasts.applicationUpdated"));
+      if (
+        editingApp.status !== updated.status &&
+        isCleanupStatus(updated.status)
+      ) {
+        setDeleteOfferApp(updated);
+      }
     } else {
       await create(payload);
       toast.success(t("Toasts.applicationCreated"));
@@ -112,11 +128,27 @@ export const ApplicationsTab = () => {
     }
   };
 
+  const handleCleanupDelete = async (id: number) => {
+    try {
+      await remove(id);
+      toast.success(t("Toasts.applicationDeleted"));
+      setDeleteOfferApp(null);
+    } catch {
+      toast.error(t("Toasts.applicationDeleteFailed"));
+    }
+  };
+
   const handleMove = async (id: number, status: ApplicationStatus) => {
     try {
-      await moveToStatus(id, status);
+      const moved = await moveToStatus(id, status);
+      if (!moved) return false;
+      if (isCleanupStatus(moved.status)) {
+        setDeleteOfferApp(moved);
+      }
+      return true;
     } catch {
       toast.error(t("Toasts.applicationMoveFailed"));
+      return false;
     }
   };
 
@@ -333,6 +365,12 @@ export const ApplicationsTab = () => {
         app={deletingApp}
         onClose={() => setDeletingApp(null)}
         onConfirm={handleDelete}
+      />
+
+      <StatusCleanupDialog
+        app={deleteOfferApp}
+        onKeep={() => setDeleteOfferApp(null)}
+        onDelete={handleCleanupDelete}
       />
     </Box>
   );

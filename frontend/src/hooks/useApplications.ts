@@ -39,6 +39,7 @@ export const useApplications = () => {
   const update = async (id: number, payload: UpdateApplicationPayload) => {
     const updated = await applicationService.update(id, payload);
     setApplications((prev) => prev.map((a) => (a.id === id ? updated : a)));
+    return updated;
   };
 
   const remove = async (id: number) => {
@@ -51,14 +52,20 @@ export const useApplications = () => {
   // a follow-up date, that stays a decision for the edit form.
   const moveToStatus = async (id: number, status: ApplicationStatus) => {
     const target = applications.find((a) => a.id === id);
-    if (!target || target.status === status) return;
+    if (!target || target.status === status) return null;
 
     setApplications((prev) =>
       prev.map((a) => (a.id === id ? { ...a, status } : a)),
     );
 
     try {
-      await applicationService.update(id, { status });
+      const updated = await applicationService.update(id, { status });
+      if (updated) {
+        setApplications((prev) =>
+          prev.map((a) => (a.id === id ? updated : a)),
+        );
+      }
+      return updated;
     } catch (error) {
       setApplications((prev) =>
         prev.map((a) => (a.id === id ? { ...a, status: target.status } : a)),
