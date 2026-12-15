@@ -163,6 +163,7 @@ describe("createApplication", () => {
 
     const [ownershipSql, ownershipParams] = mocks.clientQuery.mock.calls[1];
     expect(ownershipSql).toContain("FROM cvs");
+    expect(ownershipSql).toContain("kind = 'resume'");
     expect(ownershipSql).toContain("FOR SHARE");
     expect(ownershipParams).toEqual([3, 7]); // CV id AND user id
 
