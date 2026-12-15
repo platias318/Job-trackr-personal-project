@@ -38,7 +38,7 @@ export const DashboardPageContent = ({ name }: IProps) => {
       <Box sx={dashboardPageStyles.tabs} data-tour="tour-tabs">
         <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth">
           <Tab label={t("Dashboard.applications")} />
-          <Tab label={t("Dashboard.myCVs")} />
+          <Tab label={t("Dashboard.myDocuments")} />
           <Tab label={t("Dashboard.stats.tab")} />
         </Tabs>
       </Box>

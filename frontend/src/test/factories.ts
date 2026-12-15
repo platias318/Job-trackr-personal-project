@@ -48,6 +48,7 @@ export const makeCV = (overrides: Partial<CV> = {}): CV => {
   return {
     id,
     user_id: 1,
+    kind: "resume",
     name: `CV ${id}`,
     version_label: null,
     notes: null,

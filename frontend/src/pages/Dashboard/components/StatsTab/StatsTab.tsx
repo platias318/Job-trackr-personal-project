@@ -20,6 +20,7 @@ import {
   STATUS_META,
   STATUS_TRANSLATION_KEYS,
 } from "@/types/application.types";
+import { resumesOf } from "@/utils/cv";
 import { todayString } from "@/utils/followUp";
 import {
   computeFunnel,
@@ -74,6 +75,9 @@ export const StatsTab = () => {
 
   const { applications, loading, error } = useApplications();
   const { cvs } = useCVs();
+  // CV performance compares resumes only: cover letters and reference letters
+  // are never linked to an application.
+  const resumes = resumesOf(cvs);
   const { events, loading: eventsLoading } = useApplicationEvents();
 
   const [mode, setMode] = useState<StatsMode>("reached");
@@ -102,7 +106,7 @@ export const StatsTab = () => {
 
   const today = todayString();
   const stats = computeStats(applications, today);
-  const cvStats = computeCvStats(applications, cvs);
+  const cvStats = computeCvStats(applications, resumes);
   const entries = reachedEntries(applications, events);
   const byStatus =
     mode === "now"
@@ -227,7 +231,7 @@ export const StatsTab = () => {
 
         {repeated.length > 0 && <RepeatCompaniesPanel rows={repeated} />}
 
-        {cvs.length > 0 && <CvPerformancePanel rows={cvStats} cvs={cvs} />}
+        {resumes.length > 0 && <CvPerformancePanel rows={cvStats} cvs={resumes} />}
       </Box>
 
       <Typography

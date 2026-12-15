@@ -31,7 +31,7 @@ import {
   sortForView,
   type SortOption,
 } from "@/utils/applicationList";
-import { buildCvNameMap } from "@/utils/cv";
+import { buildCvNameMap, resumesOf } from "@/utils/cv";
 
 import { ApplicationFilterBar } from "./ApplicationFilterBar";
 import { ApplicationFormModal } from "./ApplicationFormModal";
@@ -79,7 +79,10 @@ export const ApplicationsTab = () => {
   } = useApplications();
 
   const { cvs } = useCVs();
-  const cvNameById = useMemo(() => buildCvNameMap(cvs), [cvs]);
+  // Applications only ever link resumes; cover letters and reference letters
+  // exist only in the My Documents tab.
+  const resumes = useMemo(() => resumesOf(cvs), [cvs]);
+  const cvNameById = useMemo(() => buildCvNameMap(resumes), [resumes]);
 
   // Tells the tour it can start pointing at things: skeletons are gone.
   useTourReady(!loading);
@@ -315,7 +318,7 @@ export const ApplicationsTab = () => {
         onSubmit={handleSubmit}
         editingApplication={editingApp}
         draft={draft}
-        cvs={cvs}
+        cvs={resumes}
         statusLayout={layout}
       />
 

@@ -7,3 +7,8 @@ export const cvDisplayName = (
 
 export const buildCvNameMap = (cvs: CV[]): Map<number, string> =>
   new Map(cvs.map((cv) => [cv.id, cvDisplayName(cv)]));
+
+// Only resumes take part in applications and stats; cover letters and
+// reference letters live in the My Documents tab alone.
+export const resumesOf = (cvs: CV[]): CV[] =>
+  cvs.filter((cv) => cv.kind === "resume");

@@ -6,7 +6,6 @@ interface ICVCardStyles {
   cardContent: SxProps<Theme>;
   defaultBadge: SxProps<Theme>;
   cardActions: SxProps<Theme>;
-  metaRow: SxProps<Theme>;
   notesText: SxProps<Theme>;
 }
 
@@ -31,13 +30,9 @@ export const cvCardStyles: ICVCardStyles = {
   },
   cardActions: {
     justifyContent: "flex-end",
-    pt: 0,
-  },
-  metaRow: {
-    display: "flex",
-    alignItems: "center",
+    flexWrap: "wrap",
     gap: 0.5,
-    mt: 0.5,
+    pt: 0,
   },
   notesText: {
     display: "-webkit-box",

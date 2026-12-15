@@ -40,6 +40,11 @@ export const useCVs = () => {
     setCVs((prev) => prev.map((cv) => (cv.id === id ? updated : cv)));
   };
 
+  const replaceFile = async (id: number, file: File) => {
+    const updated = await cvService.replaceFile(id, file);
+    setCVs((prev) => prev.map((cv) => (cv.id === id ? updated : cv)));
+  };
+
   const remove = async (id: number) => {
     await cvService.delete(id);
     setCVs((prev) => prev.filter((cv) => cv.id !== id));
@@ -52,6 +57,7 @@ export const useCVs = () => {
     refetch: fetch,
     create,
     update,
+    replaceFile,
     remove,
     atLimit: cvs.length >= MAX_CVS,
     count: cvs.length,

@@ -5,7 +5,7 @@ import type { CreateCVPayload, CV, UpdateCVPayload } from "@/types/cv.types";
 import api from "./api";
 
 // Prefer the message the API sent (for example "The PDF must be smaller than
-// 1 MB"); Axios' own message is only a generic "Request failed with status 400".
+// 3 MB"); Axios' own message is only a generic "Request failed with status 400".
 const extractError = (err: unknown, fallback: string): string => {
   if (axios.isAxiosError(err)) return err.response?.data?.error ?? fallback;
   if (err instanceof Error) return err.message;
@@ -20,6 +20,7 @@ export const cvService = {
   create: async (payload: CreateCVPayload): Promise<CV> => {
     const formData = new FormData();
     formData.append("file", payload.file);
+    formData.append("kind", payload.kind);
     formData.append("name", payload.name);
     if (payload.version_label)
       formData.append("version_label", payload.version_label);
@@ -41,6 +42,23 @@ export const cvService = {
       return data.cv;
     } catch (err: unknown) {
       throw new Error(extractError(err, "Failed to update CV"));
+    }
+  },
+  // Swaps the PDF on an existing document: the row keeps its kind, its default
+  // flag and every application that links to it.
+  replaceFile: async (id: number, file: File): Promise<CV> => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const { data } = await api.put<{ cv: CV }>(
+        `/api/cvs/${id}/file`,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } },
+      );
+      return data.cv;
+    } catch (err: unknown) {
+      throw new Error(extractError(err, "Failed to replace the PDF"));
     }
   },
   delete: async (id: number): Promise<void> => {
