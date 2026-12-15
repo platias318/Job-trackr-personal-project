@@ -131,6 +131,17 @@
       "cvSent_other": "{{count}} sent",
       "cvRates": "{{interview}}% interview · {{response}}% replied"
     },
+    "Attention": {
+      "title_one": "{{count}} application needs attention",
+      "title_other": "{{count}} applications need attention",
+      "description": "Review these applications and choose what to do with each one, or keep them as they are.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "moveToGhosted": "Move to Ghosted",
+      "followUp": "Follow up (+7 days)",
+      "keep": "Keep",
+      "close": "Close"
+    },
     "ApplicationsTab": {
       "myApplications": "My Applications",
       "totalApplications": "total applications",
@@ -313,6 +324,7 @@
     "applicationDeleted": "Application deleted",
     "applicationDeleteFailed": "Couldn't delete the application. Please try again.",
     "applicationMoveFailed": "Couldn't move the application. Please try again.",
+    "applicationUpdateFailed": "Couldn't update the application. Please try again.",
     "statusLayoutFailed": "Couldn't save the column layout. Please try again.",
     "cvCreated": "Document added",
     "cvUpdated": "Document updated",

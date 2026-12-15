@@ -41,6 +41,13 @@ const dayNumber = (dateString: string): number => {
 export const daysBetween = (from: string, to: string): number =>
   dayNumber(to) - dayNumber(from);
 
+// Pure date arithmetic (no local-timezone drift) for callers that already know
+// which day is "today", such as tests or the attention prompts.
+export const addDaysToDateString = (dateString: string, days: number): string =>
+  new Date((dayNumber(dateString) + days) * 86_400_000)
+    .toISOString()
+    .split("T")[0];
+
 export type FollowUpState = "overdue" | "today" | "soon" | "upcoming";
 
 export interface IFollowUpInfo {

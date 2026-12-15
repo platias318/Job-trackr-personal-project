@@ -131,6 +131,17 @@
       "cvSent_other": "{{count}} αιτήσεις",
       "cvRates": "{{interview}}% συνεντεύξεις · {{response}}% απαντήσεις"
     },
+    "Attention": {
+      "title_one": "{{count}} αίτηση χρειάζεται προσοχή",
+      "title_other": "{{count}} αιτήσεις χρειάζονται προσοχή",
+      "description": "Ελέγξτε αυτές τις αιτήσεις και επιλέξτε τι θα κάνετε με την καθεμία ή κρατήστε τις ως έχουν.",
+      "days_one": "{{count}} ημέρα",
+      "days_other": "{{count}} ημέρες",
+      "moveToGhosted": "Μετακίνηση σε Χωρίς ανταπόκριση",
+      "followUp": "Follow-up (+7 ημέρες)",
+      "keep": "Διατήρηση",
+      "close": "Κλείσιμο"
+    },
     "ApplicationsTab": {
       "myApplications": "Οι αιτήσεις μου",
       "totalApplications": "συνολικές αιτήσεις",
@@ -313,6 +324,7 @@
     "applicationDeleted": "Η αίτηση διαγράφηκε",
     "applicationDeleteFailed": "Δεν ήταν δυνατή η διαγραφή της αίτησης. Δοκιμάστε ξανά.",
     "applicationMoveFailed": "Δεν ήταν δυνατή η μετακίνηση. Δοκιμάστε ξανά.",
+    "applicationUpdateFailed": "Δεν ήταν δυνατή η ενημέρωση της αίτησης. Δοκιμάστε ξανά.",
     "statusLayoutFailed": "Δεν ήταν δυνατή η αποθήκευση της διάταξης στηλών. Δοκιμάστε ξανά.",
     "cvCreated": "Το έγγραφο προστέθηκε",
     "cvUpdated": "Το έγγραφο ενημερώθηκε",

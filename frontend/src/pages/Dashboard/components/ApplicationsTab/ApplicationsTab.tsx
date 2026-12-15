@@ -13,8 +13,10 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
+import { useApplicationEvents } from "@/hooks/useApplicationEvents";
 import { useApplications } from "@/hooks/useApplications";
 import { useApplicationsView } from "@/hooks/useApplicationsView";
+import { useAuth } from "@/hooks/useAuth";
 import { useCVs } from "@/hooks/useCVs";
 import { useStatusLayout } from "@/hooks/useStatusLayout";
 import { useTourReady } from "@/hooks/useTour";
@@ -32,12 +34,18 @@ import {
   type SortOption,
 } from "@/utils/applicationList";
 import { buildCvNameMap, resumesOf } from "@/utils/cv";
+import {
+  addDaysToDateString,
+  DEFAULT_FOLLOW_UP_DAYS,
+  todayString,
+} from "@/utils/followUp";
 
 import { ApplicationFilterBar } from "./ApplicationFilterBar";
 import { ApplicationFormModal } from "./ApplicationFormModal";
 import { ApplicationsTable } from "./ApplicationsTable";
 import { applicationsTabStyles } from "./ApplicationTab.styles";
 import { ApplicationToolbar } from "./ApplicationToolbar";
+import { AttentionPrompt } from "./AttentionPrompt";
 import { DeleteApplicationDialog } from "./DeleteApplicationDialog";
 import { FollowUpAlert } from "./FollowUpAlert";
 import { KanbanBoard } from "./KanbanBoard";
@@ -53,6 +61,7 @@ const isCleanupStatus = (status: ApplicationStatus) =>
 
 export const ApplicationsTab = () => {
   const { t } = useTranslation();
+  const { user } = useAuth();
 
   const [activeFilter, setActiveFilter] = useState<ApplicationStatus | "All">(
     "All",
@@ -87,6 +96,8 @@ export const ApplicationsTab = () => {
     atLimit,
     limit,
   } = useApplications();
+
+  const { events, loading: eventsLoading } = useApplicationEvents();
 
   const { cvs } = useCVs();
   // Applications only ever link resumes; cover letters and reference letters
@@ -149,6 +160,49 @@ export const ApplicationsTab = () => {
     } catch {
       toast.error(t("Toasts.applicationMoveFailed"));
       return false;
+    }
+  };
+
+  const handleAttentionMoveToGhosted = async (app: Application) => {
+    try {
+      const moved = await moveToStatus(app.id, "Ghosted");
+      if (!moved) throw new Error("Failed to move application");
+      if (isCleanupStatus(moved.status)) {
+        setDeleteOfferApp(moved);
+      }
+    } catch (error) {
+      toast.error(t("Toasts.applicationMoveFailed"));
+      throw error;
+    }
+  };
+
+  const handleAttentionFollowUp = async (app: Application) => {
+    try {
+      // Only the follow-up date changes: the status and its history stay put.
+      await update(app.id, {
+        follow_up_date: addDaysToDateString(
+          todayString(),
+          DEFAULT_FOLLOW_UP_DAYS,
+        ),
+      });
+      toast.success(t("Toasts.applicationUpdated"));
+    } catch (error) {
+      toast.error(t("Toasts.applicationUpdateFailed"));
+      throw error;
+    }
+  };
+
+  const handleAttentionEdit = (app: Application) => {
+    handleEdit(app);
+  };
+
+  const handleAttentionDelete = async (app: Application) => {
+    try {
+      await remove(app.id);
+      toast.success(t("Toasts.applicationDeleted"));
+    } catch (error) {
+      toast.error(t("Toasts.applicationDeleteFailed"));
+      throw error;
     }
   };
 
@@ -372,6 +426,18 @@ export const ApplicationsTab = () => {
         onKeep={() => setDeleteOfferApp(null)}
         onDelete={handleCleanupDelete}
       />
+
+      {!loading && !eventsLoading && user && (
+        <AttentionPrompt
+          userId={user.id}
+          applications={applications}
+          events={events}
+          onMoveToGhosted={handleAttentionMoveToGhosted}
+          onFollowUp={handleAttentionFollowUp}
+          onEdit={handleAttentionEdit}
+          onDelete={handleAttentionDelete}
+        />
+      )}
     </Box>
   );
 };
