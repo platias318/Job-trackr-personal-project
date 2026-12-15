@@ -31,7 +31,7 @@ A separate workflow (`security-audit.yml`) runs `npm audit --audit-level=high` w
 - **No migrations or schema files exist in the repo.** The PostgreSQL schema (Neon) is managed by hand. If a change needs new or altered schema, give the SQL to the user and say it must be applied before deploying; don't run it yourself. Tests never touch a real database.
 - `application_events` is the status history. Write events in the same transaction as the change, only when the status really changes. `application_id` deliberately has no foreign key so history survives deletion; never store company, title, notes or links in an event.
 - Tests mock `../config/db.js` and service modules and use `src/test/helpers.ts` (`TEST_USER`, `authCookie()`, `createTestApp()`); follow that pattern instead of spinning up a server or DB.
-- Limits enforced transactionally with per-user advisory locks: 20 applications, 2 CVs.
+- Limits enforced transactionally with per-user advisory locks: 20 applications, 5 documents (resumes, cover letters, reference letters — one shared pool, `is_default` per kind). Only `kind = 'resume'` rows may be linked from `applications.cv_id` or appear in CV stats.
 - `POST /api/applications/parse-description` sends pasted job adverts to Groq (`jobExtraction.service.ts`). It saves nothing, is rate-limited per user in memory (per serverless instance, so not a hard guarantee), and treats the advert as untrusted data. Keep it that way. If what is sent, or to whom, changes, update the privacy text and the paste-box helper text in both locales.
 
 ## Frontend
