@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   getCVCount: vi.fn(),
   createCV: vi.fn(),
   updateCV: vi.fn(),
+  replaceCVFile: vi.fn(),
   deleteCV: vi.fn(),
 }));
 
@@ -28,6 +29,7 @@ vi.mock("../services/cv.service.js", async (importOriginal) => ({
   getCVCount: mocks.getCVCount,
   createCV: mocks.createCV,
   updateCV: mocks.updateCV,
+  replaceCVFile: mocks.replaceCVFile,
   deleteCV: mocks.deleteCV,
 }));
 
@@ -37,7 +39,8 @@ import router from "./cv.routes.js";
 const app = createTestApp("/api/cvs", router);
 
 const BLOB_URL = "https://blob.test/cvs/abc/cv.pdf";
-const ONE_MB = 1024 * 1024;
+const OLD_BLOB_URL = "https://blob.test/cvs/old/cv.pdf";
+const THREE_MB = 3 * 1024 * 1024;
 
 const pdfBytes = (size = 64) =>
   Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(size, 32)]);
@@ -74,6 +77,7 @@ describe("authentication", () => {
     ["get", "/api/cvs"],
     ["post", "/api/cvs"],
     ["put", "/api/cvs/1"],
+    ["put", "/api/cvs/1/file"],
     ["delete", "/api/cvs/1"],
   ] as const)("%s %s requires a session", async (method, url) => {
     const res = await request(app)[method](url);
@@ -82,6 +86,7 @@ describe("authentication", () => {
     expect(mocks.put).not.toHaveBeenCalled();
     expect(mocks.createCV).not.toHaveBeenCalled();
     expect(mocks.updateCV).not.toHaveBeenCalled();
+    expect(mocks.replaceCVFile).not.toHaveBeenCalled();
     expect(mocks.deleteCV).not.toHaveBeenCalled();
   });
 });
@@ -117,6 +122,7 @@ describe("POST /api/cvs — success", () => {
 
     expect(res.status).toBe(201);
     expect(res.body.cv).toMatchObject({
+      kind: "resume",
       name: "My CV",
       version_label: "v2",
       notes: "tailored",
@@ -124,6 +130,7 @@ describe("POST /api/cvs — success", () => {
       file_url: BLOB_URL,
     });
     expect(mocks.createCV).toHaveBeenCalledWith(TEST_USER.id, {
+      kind: "resume",
       name: "My CV",
       version_label: "v2",
       notes: "tailored",
@@ -175,6 +182,21 @@ describe("POST /api/cvs — success", () => {
     });
   });
 
+  it.each(["cover_letter", "reference"])("stores the %s kind", async (kind) => {
+    await upload({ name: "Doc", kind });
+
+    expect(mocks.createCV.mock.calls[0][1]).toMatchObject({ kind });
+  });
+
+  it("never marks a reference letter as the default", async () => {
+    await upload({ name: "Ref", kind: "reference", is_default: "true" });
+
+    expect(mocks.createCV.mock.calls[0][1]).toMatchObject({
+      kind: "reference",
+      is_default: false,
+    });
+  });
+
   it("trims the name and optional fields; blank optionals become null", async () => {
     await upload({ name: "  Spaced  ", version_label: "   ", notes: " note " });
 
@@ -186,24 +208,30 @@ describe("POST /api/cvs — success", () => {
   });
 
   // The upload library treats the size limit as exclusive, which matches the
-  // "must be smaller than 1 MB" message: the largest accepted file is 1 MB - 1 byte.
-  it("accepts a file one byte under 1 MB", async () => {
-    const content = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(ONE_MB - 1 - 5)]);
-    expect(content.length).toBe(ONE_MB - 1);
+  // "must be smaller than 3 MB" message: the largest accepted file is 3 MB - 1 byte.
+  it("accepts a file one byte under 3 MB", async () => {
+    const content = Buffer.concat([
+      Buffer.from("%PDF-"),
+      Buffer.alloc(THREE_MB - 1 - 5),
+    ]);
+    expect(content.length).toBe(THREE_MB - 1);
 
     const res = await upload({ name: "x" }, { content, filename: "cv.pdf", contentType: "application/pdf" });
 
     expect(res.status).toBe(201);
   });
 
-  it("rejects a file of exactly 1 MB (the limit is exclusive)", async () => {
-    const content = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(ONE_MB - 5)]);
-    expect(content.length).toBe(ONE_MB);
+  it("rejects a file of exactly 3 MB (the limit is exclusive)", async () => {
+    const content = Buffer.concat([
+      Buffer.from("%PDF-"),
+      Buffer.alloc(THREE_MB - 5),
+    ]);
+    expect(content.length).toBe(THREE_MB);
 
     const res = await upload({ name: "x" }, { content, filename: "cv.pdf", contentType: "application/pdf" });
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: "The PDF must be smaller than 1 MB" });
+    expect(res.body).toEqual({ error: "The PDF must be smaller than 3 MB" });
   });
 });
 
@@ -250,24 +278,32 @@ describe("POST /api/cvs — rejected uploads", () => {
     expect(mocks.put).not.toHaveBeenCalled();
   });
 
-  it("rejects a file over 1 MB with a clear 400 JSON error", async () => {
-    const content = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(ONE_MB)]);
+  it("rejects a file over 3 MB with a clear 400 JSON error", async () => {
+    const content = Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(THREE_MB)]);
 
     const res = await upload({ name: "x" }, { content, filename: "cv.pdf", contentType: "application/pdf" });
 
     expect(res.status).toBe(400);
     expect(res.headers["content-type"]).toMatch(/json/);
-    expect(res.body).toEqual({ error: "The PDF must be smaller than 1 MB" });
+    expect(res.body).toEqual({ error: "The PDF must be smaller than 3 MB" });
     expect(mocks.put).not.toHaveBeenCalled();
   });
 
-  it("does not upload anything when the user is already at the CV limit", async () => {
+  it("rejects an unknown document type before uploading anything", async () => {
+    const res = await upload({ name: "x", kind: "certificate" });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Invalid document type" });
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it("does not upload anything when the user is already at the document limit", async () => {
     mocks.getCVCount.mockResolvedValue(MAX_CVS);
 
     const res = await upload();
 
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(new RegExp(`maximum of ${MAX_CVS} CVs`));
+    expect(res.body.error).toMatch(new RegExp(`maximum of ${MAX_CVS} documents`));
     expect(mocks.put).not.toHaveBeenCalled();
     expect(mocks.createCV).not.toHaveBeenCalled();
   });
@@ -359,6 +395,135 @@ describe("PUT /api/cvs/:id", () => {
     const res = await put("3");
 
     expect(res.status).toBe(500);
+  });
+});
+
+describe("PUT /api/cvs/:id/file", () => {
+  const replace = (
+    id: string,
+    file: { content: Buffer; filename: string; contentType: string } | null = {
+      content: pdfBytes(),
+      filename: "new.pdf",
+      contentType: "application/pdf",
+    },
+  ) => {
+    const req = request(app)
+      .put(`/api/cvs/${id}/file`)
+      .set("Cookie", authCookie());
+    if (file) {
+      req.attach("file", file.content, {
+        filename: file.filename,
+        contentType: file.contentType,
+      });
+    }
+    return req;
+  };
+
+  beforeEach(() => {
+    mocks.replaceCVFile.mockResolvedValue({
+      cv: { id: 3, file_url: BLOB_URL },
+      previousFileUrl: OLD_BLOB_URL,
+    });
+  });
+
+  it("swaps the PDF in place and deletes the replaced blob", async () => {
+    const res = await replace("3");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ cv: { id: 3, file_url: BLOB_URL } });
+    expect(mocks.replaceCVFile).toHaveBeenCalledWith(
+      3,
+      TEST_USER.id,
+      BLOB_URL,
+    );
+    expect(mocks.del).toHaveBeenCalledTimes(1);
+    expect(mocks.del).toHaveBeenCalledWith(OLD_BLOB_URL, {
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+  });
+
+  it("skips storage deletion when the document had no stored file", async () => {
+    mocks.replaceCVFile.mockResolvedValue({
+      cv: { id: 3, file_url: BLOB_URL },
+      previousFileUrl: null,
+    });
+
+    const res = await replace("3");
+
+    expect(res.status).toBe(200);
+    expect(mocks.del).not.toHaveBeenCalled();
+  });
+
+  it("removes the newly uploaded file when the document is not the user's", async () => {
+    mocks.replaceCVFile.mockResolvedValue(null);
+
+    const res = await replace("3");
+
+    expect(res.status).toBe(404);
+    expect(res.body).toEqual({ error: "CV not found" });
+    expect(mocks.del).toHaveBeenCalledWith(BLOB_URL, expect.anything());
+  });
+
+  it.each(["abc", "12abc", "0", "-1"])(
+    "rejects the id %j with 400 without uploading",
+    async (id) => {
+      const res = await replace(id);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: "Invalid id" });
+      expect(mocks.put).not.toHaveBeenCalled();
+      expect(mocks.replaceCVFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects a request without a file", async () => {
+    const res = await replace("3", null);
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "A PDF file is required" });
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it("rejects bytes that are not a real PDF", async () => {
+    const res = await replace("3", {
+      content: Buffer.from("fluffy"),
+      filename: "cv.pdf",
+      contentType: "application/pdf",
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Only PDF files are allowed" });
+    expect(mocks.put).not.toHaveBeenCalled();
+  });
+
+  it("deletes the new blob when the database update fails", async () => {
+    mocks.replaceCVFile.mockRejectedValue(new Error("db down"));
+
+    const res = await replace("3");
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "Failed to replace CV file" });
+    expect(mocks.del).toHaveBeenCalledTimes(1);
+    expect(mocks.del).toHaveBeenCalledWith(BLOB_URL, expect.anything());
+  });
+
+  it("still returns the updated document when deleting the old blob fails", async () => {
+    mocks.del.mockRejectedValue(new Error("blob unavailable"));
+
+    const res = await replace("3");
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ cv: { id: 3, file_url: BLOB_URL } });
+  });
+
+  it("returns 500 and saves nothing when the storage upload fails", async () => {
+    mocks.put.mockRejectedValue(new Error("blob down"));
+
+    const res = await replace("3");
+
+    expect(res.status).toBe(500);
+    expect(mocks.replaceCVFile).not.toHaveBeenCalled();
+    expect(mocks.del).not.toHaveBeenCalled();
   });
 });
 

@@ -28,9 +28,11 @@ export class InvalidCVError extends Error {
   }
 }
 
-// A cv_id from the client is only accepted if that CV belongs to the user.
-// FOR SHARE keeps the CV row from being deleted by a parallel request until
-// this transaction ends, so the foreign key cannot fail halfway through.
+// A cv_id from the client is only accepted if that CV belongs to the user and
+// is a resume: cover letters and reference letters never take part in an
+// application. FOR SHARE keeps the CV row from being deleted by a parallel
+// request until this transaction ends, so the foreign key cannot fail halfway
+// through.
 const assertCvOwnedByUser = async (
   client: PoolClient,
   cvId: number | null | undefined,
@@ -39,7 +41,7 @@ const assertCvOwnedByUser = async (
   if (cvId === null || cvId === undefined) return;
 
   const { rows } = await client.query(
-    "SELECT id FROM cvs WHERE id = $1 AND user_id = $2 FOR SHARE",
+    "SELECT id FROM cvs WHERE id = $1 AND user_id = $2 AND kind = 'resume' FOR SHARE",
     [cvId, userId],
   );
   if (!rows[0]) throw new InvalidCVError();

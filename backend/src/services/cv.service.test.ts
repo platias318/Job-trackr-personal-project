@@ -22,10 +22,12 @@ import {
   deleteCV,
   getCVCount,
   getCVsByUser,
+  replaceCVFile,
   updateCV,
 } from "./cv.service.js";
 
 const newCv = {
+  kind: "resume" as const,
   name: "Frontend CV",
   version_label: "v2",
   notes: "tailored",
@@ -44,22 +46,24 @@ beforeEach(() => {
 });
 
 describe("getCVsByUser / getCVCount", () => {
-  it("lists the user's CVs with the default one first", async () => {
+  it("lists the user's CVs with the default one first, grouped by kind", async () => {
     const rows = [{ id: 1 }];
     mocks.poolQuery.mockResolvedValue({ rows });
 
     await expect(getCVsByUser(7)).resolves.toBe(rows);
 
-    expect(sqlOf(mocks.poolQuery.mock.calls[0])).toContain(
-      "ORDER BY is_default DESC",
-    );
+    const sql = sqlOf(mocks.poolQuery.mock.calls[0]);
+    expect(sql).toContain("ORDER BY kind, is_default DESC");
     expect(mocks.poolQuery.mock.calls[0][1]).toEqual([7]);
   });
 
-  it("returns the CV count as a number", async () => {
+  it("counts every kind into the single document pool", async () => {
     mocks.poolQuery.mockResolvedValue(countRows(2));
 
     await expect(getCVCount(7)).resolves.toBe(2);
+
+    // No kind filter: resumes, cover letters and references share one limit.
+    expect(sqlOf(mocks.poolQuery.mock.calls[0])).not.toContain("kind");
   });
 });
 
@@ -87,7 +91,7 @@ describe("createCV", () => {
     const attempt = createCV(7, { ...newCv, is_default: true });
 
     await expect(attempt).rejects.toBeInstanceOf(CVLimitError);
-    await expect(attempt).rejects.toThrow(`maximum of ${MAX_CVS} CVs`);
+    await expect(attempt).rejects.toThrow(`maximum of ${MAX_CVS} documents`);
     expect(mocks.clientQuery).toHaveBeenCalledTimes(1); // no un-defaulting, no insert
   });
 
@@ -112,6 +116,7 @@ describe("createCV", () => {
     expect(sqlOf(insert)).toContain("INSERT INTO cvs");
     expect(insert[1]).toEqual([
       7,
+      "resume",
       "Frontend CV",
       "v2",
       "tailored",
@@ -133,17 +138,18 @@ describe("createCV", () => {
     );
   });
 
-  it("un-defaults the user's other CVs BEFORE inserting a new default", async () => {
+  it("un-defaults only the same kind BEFORE inserting a new default", async () => {
     mocks.clientQuery
       .mockResolvedValueOnce(countRows(1))
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [{ id: 5 }] });
 
-    await createCV(7, { ...newCv, is_default: true });
+    await createCV(7, { ...newCv, kind: "cover_letter", is_default: true });
 
     const calls = mocks.clientQuery.mock.calls;
     expect(sqlOf(calls[1])).toContain("SET is_default = FALSE");
-    expect(calls[1][1]).toEqual([7]);
+    expect(sqlOf(calls[1])).toContain("kind = $2");
+    expect(calls[1][1]).toEqual([7, "cover_letter"]);
     expect(sqlOf(calls[2])).toContain("INSERT INTO cvs");
   });
 });
@@ -175,26 +181,41 @@ describe("updateCV", () => {
     expect(mocks.lockUserResource).toHaveBeenCalledWith(expect.anything(), 2, 7);
   });
 
-  it("un-defaults only the OTHER CVs, then updates the target", async () => {
+  it("un-defaults only the OTHER CVs of the same kind, then updates the target", async () => {
     const updated = { id: 3, is_default: true };
     mocks.clientQuery
-      .mockResolvedValueOnce({ rows: [{ id: 3 }] }) // owned
+      .mockResolvedValueOnce({ rows: [{ id: 3, kind: "resume" }] }) // owned
       .mockResolvedValueOnce({ rows: [] }) // clear others
       .mockResolvedValueOnce({ rows: [updated] }); // update
 
     await expect(updateCV(3, 7, { is_default: true })).resolves.toBe(updated);
 
     const calls = mocks.clientQuery.mock.calls;
-    expect(sqlOf(calls[1])).toContain("id <> $2");
-    expect(calls[1][1]).toEqual([7, 3]);
+    expect(sqlOf(calls[1])).toContain("id <> $3");
+    expect(calls[1][1]).toEqual([7, "resume", 3]);
     expect(sqlOf(calls[2])).toContain("UPDATE cvs");
+  });
+
+  it("never lets a reference letter become the default", async () => {
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ id: 3, kind: "reference" }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3 }] });
+
+    await updateCV(3, 7, { is_default: true });
+
+    const statements = mocks.clientQuery.mock.calls.map(sqlOf);
+    expect(statements.some((sql) => sql.includes("is_default = FALSE"))).toBe(
+      false,
+    );
+    // is_default is passed as null, so COALESCE keeps the stored value
+    expect(mocks.clientQuery.mock.calls[1][1][3]).toBeNull();
   });
 
   it.each([[false], [undefined]])(
     "does not un-default other CVs when is_default is %j",
     async (is_default) => {
       mocks.clientQuery
-        .mockResolvedValueOnce({ rows: [{ id: 3 }] })
+        .mockResolvedValueOnce({ rows: [{ id: 3, kind: "resume" }] })
         .mockResolvedValueOnce({ rows: [{ id: 3 }] });
 
       await updateCV(3, 7, { name: "Renamed", is_default });
@@ -205,7 +226,7 @@ describe("updateCV", () => {
 
   it("passes fields through to COALESCE and scopes the update to the user", async () => {
     mocks.clientQuery
-      .mockResolvedValueOnce({ rows: [{ id: 3 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 3, kind: "resume" }] })
       .mockResolvedValueOnce({ rows: [{ id: 3 }] });
 
     await updateCV(3, 7, {
@@ -216,6 +237,35 @@ describe("updateCV", () => {
     });
 
     expect(mocks.clientQuery.mock.calls[1][1]).toEqual(["N", "V", "T", false, 3, 7]);
+  });
+});
+
+describe("replaceCVFile", () => {
+  it("swaps the file url on the same row and returns the old one", async () => {
+    const updated = { id: 3, file_url: "new.pdf" };
+    mocks.clientQuery
+      .mockResolvedValueOnce({ rows: [{ file_url: "old.pdf" }] }) // owned
+      .mockResolvedValueOnce({ rows: [updated] }); // update
+
+    await expect(replaceCVFile(3, 7, "new.pdf")).resolves.toEqual({
+      cv: updated,
+      previousFileUrl: "old.pdf",
+    });
+
+    expect(mocks.lockUserResource).toHaveBeenCalledWith(expect.anything(), 2, 7);
+    const calls = mocks.clientQuery.mock.calls;
+    expect(sqlOf(calls[0])).toContain("FOR UPDATE");
+    expect(calls[0][1]).toEqual([3, 7]);
+    expect(sqlOf(calls[1])).toContain("UPDATE cvs");
+    expect(calls[1][1]).toEqual(["new.pdf", 3, 7]);
+  });
+
+  it("returns null and writes nothing when the document is not the user's", async () => {
+    mocks.clientQuery.mockResolvedValueOnce({ rows: [] });
+
+    await expect(replaceCVFile(3, 7, "new.pdf")).resolves.toBeNull();
+
+    expect(mocks.clientQuery).toHaveBeenCalledTimes(1);
   });
 });
 
