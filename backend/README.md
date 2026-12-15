@@ -29,7 +29,7 @@ Built with **Node.js, Express 4 and TypeScript** (ESM), backed by **PostgreSQL o
 | Auth                | Passport.js (`passport-google-oauth20`), JSON Web Tokens, HTTP-only cookie |
 | Email               | Resend                                                                     |
 | File storage        | Vercel Blob (public store)                                                 |
-| Uploads             | Multer (in-memory, 1 MB limit, PDF only)                                   |
+| Uploads             | Multer (in-memory, 3 MB limit, PDF only)                                   |
 | Tooling             | `tsx` for dev, ESLint 9 + `simple-import-sort`, GitHub Actions             |
 
 ---
@@ -217,12 +217,16 @@ Create body:
 
 ### CVs — `/api/cvs`
 
-| Method | Path   | Description                                                                                                |
-| ------ | ------ | ---------------------------------------------------------------------------------------------------------- |
-| GET    | `/`    | The user's CVs, default first → `{ cvs }`                                                                  |
-| POST   | `/`    | `multipart/form-data`: `file` (PDF), `name`, optional `version_label`, `notes`, `is_default`. `201 { cv }` |
-| PUT    | `/:id` | Update metadata only (`name`, `version_label`, `notes`, `is_default`); the file is not replaced            |
-| DELETE | `/:id` | Deletes the row **and** the blob in storage                                                                |
+Rows carry a `kind` (`resume`, `cover_letter`, `reference`). All three share one
+limit and one list endpoint; only resumes can be linked from an application.
+
+| Method | Path        | Description                                                                                                       |
+| ------ | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| GET    | `/`         | The user's documents, grouped by kind, default first → `{ cvs }`                                                   |
+| POST   | `/`         | `multipart/form-data`: `file` (PDF), `kind`, `name`, optional `version_label`, `notes`, `is_default`. `201 { cv }` |
+| PUT    | `/:id`      | Update metadata only (`name`, `version_label`, `notes`, `is_default`); the kind is fixed at upload                  |
+| PUT    | `/:id/file` | Replace the stored PDF in place (keeps the row, its kind, its default and every `applications.cv_id`)               |
+| DELETE | `/:id`      | Deletes the row **and** the blob in storage                                                                        |
 
 ---
 
@@ -233,18 +237,20 @@ Create body:
 - Status is one of: `Applied`, `Interview`, `Technical Test`, `Offer`, `Accepted`, `Rejected`, `Ghosted`, `Withdrawn`.
 - Maximum **20** applications per user (`MAX_APPLICATIONS`), enforced inside a transaction under a per-user lock so parallel requests cannot exceed it.
 - Notes are capped at **500** characters.
-- `cv_id` is optional and links the CV that was sent. It must be one of the user's own CVs (otherwise `400 CV not found`), and `null` unlinks it. Deleting a CV keeps its applications and sets their `cv_id` to `null` (`ON DELETE SET NULL`).
+- `cv_id` is optional and links the resume that was sent. It must be one of the user's own **resumes** (otherwise `400 CV not found`); cover letters and reference letters are never accepted, and `null` unlinks it. Deleting a document keeps its applications and sets their `cv_id` to `null` (`ON DELETE SET NULL`).
 - `follow_up_date` must be a real calendar date in `YYYY-MM-DD` form (so `2026-02-30` is rejected).
 - Updates distinguish _omitted_ from _explicitly null_: required columns use `COALESCE`, while nullable ones (`job_link`, `linkedin_link`, `notes`, `follow_up_date`) use a presence flag, so a client can clear a value by sending `null` without wiping fields it did not mention.
 
 **CVs**
 
-- Maximum **2** CVs per user (`MAX_CVS`), enforced the same atomic way.
-- PDF only, **1 MB** maximum. The file's `%PDF-` header is checked, not just the mimetype. Rejected uploads return a `400` with a clear message.
-- Held in memory and uploaded to Vercel Blob at `cvs/<random uuid>/<sanitised-name>.pdf`, so the URL is unguessable and exposes neither the user id nor the raw file name. If the database then rejects the CV, the uploaded file is deleted.
-- At most one CV is the default; marking one as default clears the flag on the others.
-- Updating a CV first confirms it belongs to the user; only then are other CVs un-defaulted.
-- Deleting a CV removes the database row first, then the stored file.
+- Maximum **5** documents per user (`MAX_CVS`), one shared pool across all kinds, enforced the same atomic way.
+- `kind` is `resume`, `cover_letter` or `reference` and is fixed at upload. Only resumes may be linked from an application (`cv_id`); a cover letter or reference id is rejected with `400 CV not found`.
+- PDF only, **3 MB** maximum. The file's `%PDF-` header is checked, not just the mimetype. Rejected uploads return a `400` with a clear message.
+- Held in memory and uploaded to Vercel Blob at `cvs/<random uuid>/<sanitised-name>.pdf`, so the URL is unguessable and exposes neither the user id nor the raw file name. If the database then rejects the document, the uploaded file is deleted.
+- At most one default per kind; marking one as default clears the flag on the others **of the same kind**. Reference letters are never default.
+- Updating a document first confirms it belongs to the user; only then are other documents of that kind un-defaulted.
+- `PUT /:id/file` uploads the new PDF first, swaps `file_url` on the row, then deletes the replaced blob. A failed blob cleanup does not fail the request; a failed row update deletes the newly uploaded file.
+- Deleting a document removes the database row first, then the stored file.
 
 ---
 

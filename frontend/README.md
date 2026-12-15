@@ -1,6 +1,6 @@
 # Job Trackr — Frontend
 
-The single-page app for [Job Trackr](https://www.jobtrackrproject.work): a dashboard to track job applications, manage CV versions and see how your search is going.
+The single-page app for [Job Trackr](https://www.jobtrackrproject.work): a dashboard to track job applications, keep your resumes, cover letters and reference letters in one place, and see how your search is going.
 
 Built with **React 19, TypeScript, Vite and Material UI**, in English and Greek, with light and dark themes.
 
@@ -36,9 +36,11 @@ Built with **React 19, TypeScript, Vite and Material UI**, in English and Greek,
 - **Follow-up reminders**: an alert lists applications whose follow-up is due or overdue, and each row shows a badge (overdue, today, soon, upcoming). Moving an application to *Interview* or *Technical Test* suggests a follow-up date a week out.
 - A usage meter shows how many of your application slots are used, and the add button is disabled at the limit.
 
-**CVs tab**
-- Upload up to two PDF CVs (max 1 MB), each with a name, optional version label and notes.
-- Mark one CV as the default.
+**My Documents tab**
+- Three sections: resumes, cover letters and reference letters. Up to five PDFs in total (max 3 MB), each with a name, optional label and notes.
+- Mark one resume and one cover letter as the default; reference letters cannot be default.
+- Each card can preview the PDF inline, download it, edit its metadata, replace the PDF in place, or delete it.
+- Only resumes appear in the application form's "CV used" field and in the stats tab.
 
 **Stats tab**
 - KPIs: total, active, response rate and interview rate.
@@ -113,7 +115,7 @@ Conventions:
 | --- | --- | --- |
 | `/` | Home / sign in | `RedirectIfAuthenticated` sends logged-in users to `/dashboard` |
 | `/auth/callback` | Completes Google login | — |
-| `/dashboard` | Dashboard (Applications, CVs, Stats) | `ProtectedRoute` sends logged-out users to `/` |
+| `/dashboard` | Dashboard (Applications, My Documents, Stats) | `ProtectedRoute` sends logged-out users to `/` |
 | `/legal/privacy`, `/legal/terms` | Legal pages | — |
 
 Both guards render a loading screen while the session check is in flight, so users never see a flash of the wrong page.

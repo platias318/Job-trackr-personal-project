@@ -18,7 +18,7 @@ When you're job hunting it's easy to lose track of where you've applied, what st
 - Upcoming interviews
 - Offers and follow ups
 - Notes for each company
-- CVs sent
+- Resumes, cover letters and reference letters
 
 ---
 
