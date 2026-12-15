@@ -235,6 +235,12 @@
         "review": "Filled in by AI. Check the details before saving.",
         "chooseStatus": "Where is this application now?",
         "dateHelper": "Set to today. Change it if you applied earlier."
+      },
+      "StatusCleanupDialog": {
+        "title": "Delete this application as well?",
+        "body": "{{company}} is now marked as {{status}}. Do you also want to delete the application?",
+        "statsNote": "Its {{status}} outcome stays in your stats history, but the application details will be permanently removed.",
+        "keep": "Keep"
       }
     },
     "CVTab": {
